@@ -89,7 +89,7 @@ apps:
         kind: ClusterPolicy
   aiwb:
     repoURL: "{{ .Values.ociRegistry.dockerHub }}"
-    repoVersion: "2.1.1"
+    repoVersion: "2.1.2"
     chart: "aiwb-chart"
     namespace: aiwb
     valuesFile: values.yaml
