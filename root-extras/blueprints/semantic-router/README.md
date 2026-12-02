@@ -456,63 +456,41 @@ stays Pending forever. If the cluster has no default class, name a real one.
 
 ## Dashboard access
 
-The dashboard has no admin account by default. Its bootstrap endpoint is public
-and unauthenticated. Enable open bootstrap only for a temporary demo; otherwise,
-create an admin through the documented environment variables.
+As shipped, the dashboard has no admin, and `allowOpenBootstrap` stays false.
+The router works. Nobody can log in until you create an admin.
 
-With `dashboard.persistence.enabled: false`, the admin account lives in the
-pod's ephemeral filesystem and is lost when the pod is recreated. Persistence
-is enabled by default in this blueprint.
+### Startup admin from a Secret
 
-Pick one login option before you try to log in.
-
-**Throwaway demo** — uncomment in `values.yaml`:
-
-```yaml
-dashboard:
-  allowOpenBootstrap: true
-```
-
-Then create the admin through the web form. Turn it back off once the admin
-exists — with persistence on, the account survives that.
-
-**Anything longer-lived** — provision the admin at startup instead. First
-create the Secret the env vars below reference, directly on the cluster —
-**not** through the overlay repo, since that would put the plaintext password
-in Git:
+Create Secret `semantic-router-dashboard-admin` in namespace `semantic-router`.
+Do not put this Secret in the overlay repo, because the repo would then contain
+the password in plain text.
 
 ```bash
 kubectl -n semantic-router create secret generic semantic-router-dashboard-admin \
-  --from-literal=password="$(openssl rand -hex 16)"
+  --from-literal=email=admin@<your domain> \
+  --from-literal=name=admin \
+  --from-literal=password="$(openssl rand -hex 16)" \
+  --from-literal=jwt-secret="$(openssl rand -hex 32)"
 ```
 
-Then add these to `values.yaml`. Adding them closes the bootstrap path
-automatically:
+Uncomment `dashboard.jwtSecret` and `dashboard.extraEnv` in
+`extra-apps/semantic-router/values.yaml`. Commit and push. If these blocks are
+set and the Secret is absent, the dashboard pod stays in
+`CreateContainerConfigError`.
 
-```yaml
-dashboard:
-  extraEnv:
-    - name: DASHBOARD_ADMIN_EMAIL
-      value: admin@example.com
-    - name: DASHBOARD_ADMIN_NAME
-      value: admin
-    - name: DASHBOARD_ADMIN_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          name: semantic-router-dashboard-admin
-          key: password
-```
+Sign in at `https://sr-dashboard.<domain>` with that email and password.
 
-The Secret has to exist in the `semantic-router` namespace before ArgoCD syncs
-this, or the dashboard pod sits in `CreateContainerConfigError`.
+The dashboard creates the admin only when the email is absent from its
+database, so a new password does not replace an existing admin. To create the
+admin again, delete the dashboard volume and restart the pod. `jwt-secret`
+signs the sessions, so a pod restart does not end them.
 
-Self-healing even without persistence, since the admin is recreated from the
-env vars every startup — but persistence still matters for everything else the
-dashboard tracks (evaluation runs, saved workflows).
+### Open bootstrap
 
-Worth knowing that login sessions are signed with a key the dashboard
-regenerates on every pod start, so any restart logs everyone out regardless of
-persistence. Set `dashboard.jwtSecret.existingSecret` if that matters.
+Use this for a short demo only. Set `allowOpenBootstrap: true` in `values.yaml`
+and create the admin in the web form. The form is public and has no
+authentication until an admin exists. Set `allowOpenBootstrap: false` again
+after you create the admin.
 
 ## Updating
 
