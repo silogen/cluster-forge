@@ -34,11 +34,52 @@ hardwareFamilies:
 |---|---|---|---|
 | `instinct` | `amd-aim-release-0.8.5` … `0.11.0`, `amd-aim-instinct-0.11.1`, `0.12.0`, `0.13.0`, `2026.9.0` | `aim-base` 0.11–0.13.1, **2026.9.0**, **2026.9.1**, **2026.22.0** | Generic `amd-aim-release-*` and `amd-aim-instinct-2026.9.0` are part of the Instinct profile, not the unfiltered catalog |
 | `epyc` | `amd-aim-epyc-0.11.0`, `amd-aim-epyc-0.13.0` | `aim-epyc-base` 0.11, 0.13 | |
-| `radeon` | `amd-aim-radeon-0.12.0` | `aim-radeon-base` 0.12 | Preview tags |
+| `radeon` | `amd-aim-radeon-0.12.0`, `amd-aim-radeon-2026.11.0` | `aim-radeon-base` 0.12 | `0.12.0` uses preview tags. `2026.11.0` is part of the Radeon profile, not the unfiltered catalog. |
 | `cpu` | — | — | Placeholder only; no `AIMClusterModelSource` is rendered |
 
 `instinct` and `radeon` are GPU families; `cpu` and `epyc` are CPU inference
 targets. Registry is `docker.io` (`amdenterpriseai`).
+
+## `modelFilters`
+
+Helm applies these values while it renders the chart. Each rendered filter
+keeps the `image` field only. The `AIMClusterModelSource` spec does not gain
+new fields.
+
+| Value | Default | Effect |
+|---|---|---|
+| `includedOrigins` | `["CA", "CN", "FR", "US"]` | Keep a model whose `origin` is in this list. An empty list keeps no model. |
+| `excludedOrigins` | `[]` | Drop a model whose `origin` is in this list. It takes priority over `includedOrigins`. |
+
+A model is installed when its `origin` is in `includedOrigins` and is not in
+`excludedOrigins`. The default `includedOrigins` lists the origins that
+`model-attributes.yaml` uses, so the default installs every catalog model. A
+model from any other country is dropped until its code is added to
+`includedOrigins`.
+
+`origin` is an ISO 3166-1 alpha-2 code. Origins in the attribute file: `CA`, `CN`, `FR`, `US`. A new origin code must be added to the default `includedOrigins` in `values.yaml` before its models are installed by default.
+Quote codes in YAML, because an unquoted `NO` (Norway) is read as `false`.
+
+```yaml
+# Install every model except the ones from China
+modelFilters:
+  excludedOrigins:
+    - CN
+```
+
+```yaml
+# Install only models from the US and France, and drop the French ones
+modelFilters:
+  includedOrigins: ["US", "FR"]
+  excludedOrigins: ["FR"]
+```
+
+Helm omits an `AIMClusterModelSource` when every image in it is dropped. `spec.filters` must contain at least one image. Base sources named `aim-base-models` are outside this filter.
+
+Add a repository to `model-attributes.yaml` when you add its image to a template. `helm template` fails when an image has no entry.
+
+Cluster Forge passes the same keys through
+`apps.aim-cluster-model-source.valuesObject.modelFilters`.
 
 ## Installing
 
@@ -59,4 +100,18 @@ will silently drop a multi-value string, so use `--set-json` for the list form:
 
 ```bash
 helm install ... --set-json 'hardwareFamilies=["epyc","instinct"]'
+```
+
+## Demo
+
+```bash
+# All models for all families
+helm template aim-cluster-model-source sources/aim-cluster-model-source --set-json 'hardwareFamilies=["instinct","epyc","radeon"]'
+
+# All models for all families. Exclude CN & FR models
+helm template aim-cluster-model-source sources/aim-cluster-model-source --set-json 'hardwareFamilies=["instinct","epyc","radeon"]' --set-json 'modelFilters={"excludedOrigins":["CN","FR"]}'
+
+# All models for all families. Include only US models
+helm template aim-cluster-model-source sources/aim-cluster-model-source --set-json 'hardwareFamilies=["instinct","epyc","radeon"]' --set-json 'modelFilters={"includedOrigins":["US"]}'
+
 ```

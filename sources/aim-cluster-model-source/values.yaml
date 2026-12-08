@@ -5,3 +5,15 @@
 # Hardware families to install (string or list). Allowed: cpu, epyc, instinct, radeon.
 # Empty = unfiltered catalog (Instinct 0.11.1+ plus mixed bases).
 hardwareFamilies: []
+
+# Render-time model selection. The AIMClusterModelSource spec is unchanged.
+# A model is installed when its origin is in includedOrigins and is not in
+# excludedOrigins. excludedOrigins takes priority.
+modelFilters:
+  # ISO 3166-1 alpha-2 origin codes to install. The default lists the origins
+  # used by model-attributes.yaml, so every catalog model is included.
+  # An empty list installs no model. Codes are quoted because YAML 1.1 reads
+  # an unquoted NO (Norway) as false.
+  includedOrigins: ["CA", "CN", "FR", "US"]
+  # ISO 3166-1 alpha-2 origin codes to omit, for example [CN].
+  excludedOrigins: []

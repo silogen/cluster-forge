@@ -179,6 +179,10 @@ When ArgoCD renders applications with multi-source:
    `sources/aim-cluster-model-source`). The value travels as a structured list,
    not a string, so no comma parsing is involved. The base `root/values.yaml`
    default is an empty list, which selects the legacy (install-all) branch.
+   `valuesObject.modelFilters` selects models by origin with `includedOrigins`
+   and `excludedOrigins`. `excludedOrigins` takes priority. The default includes
+   the catalog origins (`CA`, `CN`, `FR`, `US`) and excludes none, so every
+   catalog model stays.
 
    GPU stack family is injected the same way, driven by cluster-bloom's
    `GPU_STACK_FAMILY`. cluster-bloom writes

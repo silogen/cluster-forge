@@ -70,6 +70,12 @@ apps:
       # injects the selected families as a YAML list at deploy time, and only
       # when AIM_HARDWARE_FAMILY is set.
       hardwareFamilies: []
+      # Render-time catalog filter by origin country. includedOrigins defaults to
+      # the origins used by the catalog (CA, CN, FR, US). excludedOrigins takes
+      # priority over includedOrigins.
+      # See sources/aim-cluster-model-source/README.md.
+      modelFilters:
+        excludedOrigins: []
   airm:
     repoURL: "{{ .Values.ociRegistry.dockerHub }}"
     repoVersion: "2.1.0"

@@ -111,6 +111,21 @@ Post-handoff cluster checks. See [`scripts/platform-gates/README.md`](../scripts
 
 Webhook gate env vars are inherited from `ai-gateway-webhook-health.sh`.
 
+## `aim-cluster-model-source` model filters
+
+Helm reads `modelFilters` while it renders `AIMClusterModelSource`. The
+object spec stays `image` only. Set the keys on the chart or under
+`apps.aim-cluster-model-source.valuesObject.modelFilters` in the cluster
+values. Classification of each repository is in
+`sources/aim-cluster-model-source/model-attributes.yaml`.
+
+| Value | Default | Purpose |
+|---|---|---|
+| `modelFilters.includedOrigins` | `CA`, `CN`, `FR`, `US` | ISO 3166-1 alpha-2 codes to install. The default covers every origin in the catalog. An empty list installs no model. |
+| `modelFilters.excludedOrigins` | `[]` | ISO 3166-1 alpha-2 codes to omit. It takes priority over `includedOrigins`. Known codes: `CA`, `CN`, `FR`, `US`. |
+
+A model is installed when its origin is in `includedOrigins` and is not in `excludedOrigins`. Helm omits a source that would have an empty `filters` list. `aim-base-models` is not filtered.
+
 ## `spur/spur-aims` (the Spur CLI plugin)
 
 Installs a Spur profile on a Spur Kubernetes cluster, as the Spur CLI plugin

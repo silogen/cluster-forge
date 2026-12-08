@@ -22,119 +22,72 @@ spec:
   maxModels: 10
   registry: docker.io
   syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-instinct-0.11.1
-spec:
-  filters:
-    - image: amdenterpriseai/aim-coherelabs-command-a-reasoning-08-2025:0.11.1
-    - image: amdenterpriseai/aim-deepseek-ai-deepseek-r1-0528:0.11.1
-    - image: amdenterpriseai/aim-deepseek-ai-deepseek-r1:0.11.1
-    - image: amdenterpriseai/aim-deepseek-ai-deepseek-v3-1-terminus:0.11.1
-    - image: amdenterpriseai/aim-deepseek-ai-deepseek-v3-1:0.11.1
-    - image: amdenterpriseai/aim-google-gemma-3-27b-it:0.11.1
-    - image: amdenterpriseai/aim-meta-llama-llama-3-1-405b-instruct:0.11.1
-    - image: amdenterpriseai/aim-meta-llama-llama-3-1-8b-instruct:0.11.1
-    - image: amdenterpriseai/aim-meta-llama-llama-3-2-1b-instruct:0.11.1
-    - image: amdenterpriseai/aim-meta-llama-llama-3-2-3b-instruct:0.11.1
-    - image: amdenterpriseai/aim-meta-llama-llama-3-3-70b-instruct:0.11.1
-    - image: amdenterpriseai/aim-mistralai-ministral-3-14b-instruct-2512:0.11.1
-    - image: amdenterpriseai/aim-mistralai-ministral-3-14b-reasoning-2512:0.11.1
-    - image: amdenterpriseai/aim-mistralai-mistral-small-3-2-24b-instruct-2506:0.11.1
-    - image: amdenterpriseai/aim-mistralai-mixtral-8x22b-instruct-v0-1:0.11.1
-    - image: amdenterpriseai/aim-mistralai-mixtral-8x7b-instruct-v0-1:0.11.1
-    - image: amdenterpriseai/aim-openai-gpt-oss-120b:0.11.1
-    - image: amdenterpriseai/aim-openai-gpt-oss-20b:0.11.1
-    - image: amdenterpriseai/aim-qwen-qwen3-235b-a22b:0.11.1
-    - image: amdenterpriseai/aim-qwen-qwen3-32b:0.11.1
-    - image: amdenterpriseai/aim-qwen-qwen3-coder-next:0.11.1
-    - image: amdenterpriseai/aim-qwen-qwen3-vl-235b-a22b-instruct:0.11.1
-    - image: amdenterpriseai/aim-qwen-qwen3-vl-235b-a22b-thinking:0.11.1
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-instinct-0.12.0
-spec:
-  filters:
-    - image: amdenterpriseai/aim-google-gemma-3-1b-it:0.12.0
-    - image: amdenterpriseai/aim-minimaxai-minimax-m2-5:0.12.0
-    - image: amdenterpriseai/aim-zai-org-glm-4-7:0.12.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-instinct-0.13.0
-spec:
-  filters:
-    # Batch A — vLLM 0.23, built on aim-base:0.13.1 (LoRA-enabled)
-    - image: amdenterpriseai/aim-google-gemma-3-27b-it:0.13.0
-    - image: amdenterpriseai/aim-mistralai-mistral-small-24b-instruct-2501:0.13.0
-    - image: amdenterpriseai/aim-qwen-qwen3-32b:0.13.0
-    # Batch B — vLLM 0.21, built on aim-base:0.13.0
-    - image: amdenterpriseai/aim-google-gemma-4-31b-it:0.13.0-preview
-    - image: amdenterpriseai/aim-google-medgemma-27b-it:0.13.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
+{{ include "aim.modelSource" (list . "amd-aim-instinct-0.11.1" (list
+  "amdenterpriseai/aim-coherelabs-command-a-reasoning-08-2025:0.11.1"
+  "amdenterpriseai/aim-deepseek-ai-deepseek-r1-0528:0.11.1"
+  "amdenterpriseai/aim-deepseek-ai-deepseek-r1:0.11.1"
+  "amdenterpriseai/aim-deepseek-ai-deepseek-v3-1-terminus:0.11.1"
+  "amdenterpriseai/aim-deepseek-ai-deepseek-v3-1:0.11.1"
+  "amdenterpriseai/aim-google-gemma-3-27b-it:0.11.1"
+  "amdenterpriseai/aim-meta-llama-llama-3-1-405b-instruct:0.11.1"
+  "amdenterpriseai/aim-meta-llama-llama-3-1-8b-instruct:0.11.1"
+  "amdenterpriseai/aim-meta-llama-llama-3-2-1b-instruct:0.11.1"
+  "amdenterpriseai/aim-meta-llama-llama-3-2-3b-instruct:0.11.1"
+  "amdenterpriseai/aim-meta-llama-llama-3-3-70b-instruct:0.11.1"
+  "amdenterpriseai/aim-mistralai-ministral-3-14b-instruct-2512:0.11.1"
+  "amdenterpriseai/aim-mistralai-ministral-3-14b-reasoning-2512:0.11.1"
+  "amdenterpriseai/aim-mistralai-mistral-small-3-2-24b-instruct-2506:0.11.1"
+  "amdenterpriseai/aim-mistralai-mixtral-8x22b-instruct-v0-1:0.11.1"
+  "amdenterpriseai/aim-mistralai-mixtral-8x7b-instruct-v0-1:0.11.1"
+  "amdenterpriseai/aim-openai-gpt-oss-120b:0.11.1"
+  "amdenterpriseai/aim-openai-gpt-oss-20b:0.11.1"
+  "amdenterpriseai/aim-qwen-qwen3-235b-a22b:0.11.1"
+  "amdenterpriseai/aim-qwen-qwen3-32b:0.11.1"
+  "amdenterpriseai/aim-qwen-qwen3-coder-next:0.11.1"
+  "amdenterpriseai/aim-qwen-qwen3-vl-235b-a22b-instruct:0.11.1"
+  "amdenterpriseai/aim-qwen-qwen3-vl-235b-a22b-thinking:0.11.1"
+)) }}
+{{ include "aim.modelSource" (list . "amd-aim-instinct-0.12.0" (list
+  "amdenterpriseai/aim-google-gemma-3-1b-it:0.12.0"
+  "amdenterpriseai/aim-minimaxai-minimax-m2-5:0.12.0"
+  "amdenterpriseai/aim-zai-org-glm-4-7:0.12.0"
+)) }}
+{{/* Batch A — vLLM 0.23, built on aim-base:0.13.1 (LoRA-enabled) */}}
+{{/* Batch B — vLLM 0.21, built on aim-base:0.13.0 */}}
+{{ include "aim.modelSource" (list . "amd-aim-instinct-0.13.0" (list
+  "amdenterpriseai/aim-google-gemma-3-27b-it:0.13.0"
+  "amdenterpriseai/aim-mistralai-mistral-small-24b-instruct-2501:0.13.0"
+  "amdenterpriseai/aim-qwen-qwen3-32b:0.13.0"
+  "amdenterpriseai/aim-google-gemma-4-31b-it:0.13.0-preview"
+  "amdenterpriseai/aim-google-medgemma-27b-it:0.13.0"
+)) }}
 ---
 # Copyright © Advanced Micro Devices, Inc., or its affiliates.
 #
 # SPDX-License-Identifier: MIT
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-instinct-2026.9.0
-spec:
-  filters:
-    # MiniMax-M3: vLLM 0.26.0, built on aim-base:2026.9.0
-    - image: amdenterpriseai/aim-minimaxai-minimax-m3:2026.9.0
-    # GLM-5.2: vLLM 0.27.1, built on aim-base:2026.9.1
-    - image: amdenterpriseai/aim-zai-org-glm-5-2:2026.9.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-instinct-2026.11.0
-spec:
-  filters:
-    # DeepSeek-V4-Flash-0731: vLLM 0.28.0, built on aim-base:2026.11.0
-    - image: amdenterpriseai/aim-deepseek-ai-deepseek-v4-flash-0731:2026.11.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-instinct-mi350p
-spec:
-  filters:
-    # Model AIMs
-    # openai/gpt-oss-120b (EAI-8992)
-    - image: amdenterpriseai/aim-openai-gpt-oss-120b:2026.11.0-rc1
-    # google/gemma-4-26B-A4B-it (EAI-8956)
-    - image: amdenterpriseai/aim-google-gemma-4-26b-a4b-it:2026.22.1
-    # google/gemma-4-12B-it (EAI-8957)
-    - image: amdenterpriseai/aim-google-gemma-4-12b-it:2026.22.0
-    # Qwen/Qwen3.8-27B (EAI-8955)
-    - image: amdenterpriseai/aim-qwen-qwen3-8-27b:2026.22.1
-    # meta-models/Muse-Glimmer-30B (EAI-8390)
-    - image: amdenterpriseai/aim-meta-models-muse-glimmer-30b:2026.22.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
+{{/* MiniMax-M3: vLLM 0.26.0, built on aim-base:2026.9.0 */}}
+{{/* GLM-5.2: vLLM 0.27.1, built on aim-base:2026.9.1 */}}
+{{ include "aim.modelSource" (list . "amd-aim-instinct-2026.9.0" (list
+  "amdenterpriseai/aim-minimaxai-minimax-m3:2026.9.0"
+  "amdenterpriseai/aim-zai-org-glm-5-2:2026.9.0"
+)) }}
+{{/* DeepSeek-V4-Flash-0731: vLLM 0.28.0, built on aim-base:2026.11.0 */}}
+{{ include "aim.modelSource" (list . "amd-aim-instinct-2026.11.0" (list
+  "amdenterpriseai/aim-deepseek-ai-deepseek-v4-flash-0731:2026.11.0"
+)) }}
+{{/* Model AIMs */}}
+{{/* openai/gpt-oss-120b (EAI-8992) */}}
+{{/* google/gemma-4-26B-A4B-it (EAI-8956) */}}
+{{/* google/gemma-4-12B-it (EAI-8957) */}}
+{{/* Qwen/Qwen3.8-27B (EAI-8955) */}}
+{{/* meta-models/Muse-Glimmer-30B (EAI-8390) */}}
+{{ include "aim.modelSource" (list . "amd-aim-instinct-mi350p" (list
+  "amdenterpriseai/aim-openai-gpt-oss-120b:2026.11.0-rc1"
+  "amdenterpriseai/aim-google-gemma-4-26b-a4b-it:2026.22.1"
+  "amdenterpriseai/aim-google-gemma-4-12b-it:2026.22.0"
+  "amdenterpriseai/aim-qwen-qwen3-8-27b:2026.22.1"
+  "amdenterpriseai/aim-meta-models-muse-glimmer-30b:2026.22.0"
+)) }}
 # end of has "instinct"
 {{- end }}
 {{- if has "epyc" $families }}
@@ -150,37 +103,21 @@ spec:
   maxModels: 10
   registry: docker.io
   syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-epyc-0.11.0
-spec:
-  filters:
-    - image: amdenterpriseai/aim-epyc-meta-llama-llama-3-1-8b-instruct:0.11.0-preview
-    - image: amdenterpriseai/aim-epyc-meta-llama-llama-3-2-1b-instruct:0.11.0-preview
-    - image: amdenterpriseai/aim-epyc-meta-llama-llama-3-2-3b-instruct:0.11.0-preview
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-epyc-0.13.0
-spec:
-  filters:
-    - image: amdenterpriseai/aim-epyc-meta-llama-llama-3-1-8b-instruct:0.13.0
-    - image: amdenterpriseai/aim-epyc-unsloth-gpt-oss-20b-bf16:0.13.0
-    - image: amdenterpriseai/aim-epyc-qwen-qwen3-8b:0.13.0
-    - image: amdenterpriseai/aim-epyc-qwen-qwen3-30b-a3b:0.13.0
-    - image: amdenterpriseai/aim-epyc-qwen-qwen3-5-4b:0.13.0
-    - image: amdenterpriseai/aim-epyc-google-gemma-4-e4b-it:0.13.0
-    - image: amdenterpriseai/aim-epyc-qwen-qwen3-5-9b:0.13.0
-    - image: amdenterpriseai/aim-epyc-qwen-qwen3-6-35b-a3b:0.13.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
+{{ include "aim.modelSource" (list . "amd-aim-epyc-0.11.0" (list
+  "amdenterpriseai/aim-epyc-meta-llama-llama-3-1-8b-instruct:0.11.0-preview"
+  "amdenterpriseai/aim-epyc-meta-llama-llama-3-2-1b-instruct:0.11.0-preview"
+  "amdenterpriseai/aim-epyc-meta-llama-llama-3-2-3b-instruct:0.11.0-preview"
+)) }}
+{{ include "aim.modelSource" (list . "amd-aim-epyc-0.13.0" (list
+  "amdenterpriseai/aim-epyc-meta-llama-llama-3-1-8b-instruct:0.13.0"
+  "amdenterpriseai/aim-epyc-unsloth-gpt-oss-20b-bf16:0.13.0"
+  "amdenterpriseai/aim-epyc-qwen-qwen3-8b:0.13.0"
+  "amdenterpriseai/aim-epyc-qwen-qwen3-30b-a3b:0.13.0"
+  "amdenterpriseai/aim-epyc-qwen-qwen3-5-4b:0.13.0"
+  "amdenterpriseai/aim-epyc-google-gemma-4-e4b-it:0.13.0"
+  "amdenterpriseai/aim-epyc-qwen-qwen3-5-9b:0.13.0"
+  "amdenterpriseai/aim-epyc-qwen-qwen3-6-35b-a3b:0.13.0"
+)) }}
 {{- end }}
 {{- if has "cpu" $families }}
 ---
@@ -198,33 +135,17 @@ spec:
   maxModels: 10
   registry: docker.io
   syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-radeon-0.12.0
-spec:
-  filters:
-    - image: amdenterpriseai/aim-radeon-google-gemma-3n-e4b-it:0.12.0-preview
-    - image: amdenterpriseai/aim-radeon-meta-llama-llama-3-1-8b-instruct:0.12.0-preview
-    - image: amdenterpriseai/aim-radeon-qwen-qwen3-5-9b:0.12.0-preview
-    - image: amdenterpriseai/aim-radeon-qwen-qwen3-vl-8b-instruct:0.12.0-preview
-    - image: amdenterpriseai/aim-radeon-zai-org-glm-4-7-flash:0.12.0-preview
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: amd-aim-radeon-2026.11.0
-spec:
-  filters:
-    - image: amdenterpriseai/aim-radeon-qwen-qwen3-6-35b-a3b:2026.11.0
-    - image: amdenterpriseai/aim-radeon-meta-llama-llama-3-1-8b-instruct:2026.11.0
-    - image: amdenterpriseai/aim-radeon-qwen-qwen3-vl-8b-instruct:2026.11.0
-    - image: amdenterpriseai/aim-radeon-qwen-qwen3-5-9b:2026.11.0
-  maxModels: 100
-  registry: docker.io
-  syncInterval: 1h
+{{ include "aim.modelSource" (list . "amd-aim-radeon-0.12.0" (list
+  "amdenterpriseai/aim-radeon-google-gemma-3n-e4b-it:0.12.0-preview"
+  "amdenterpriseai/aim-radeon-meta-llama-llama-3-1-8b-instruct:0.12.0-preview"
+  "amdenterpriseai/aim-radeon-qwen-qwen3-5-9b:0.12.0-preview"
+  "amdenterpriseai/aim-radeon-qwen-qwen3-vl-8b-instruct:0.12.0-preview"
+  "amdenterpriseai/aim-radeon-zai-org-glm-4-7-flash:0.12.0-preview"
+)) }}
+{{ include "aim.modelSource" (list . "amd-aim-radeon-2026.11.0" (list
+  "amdenterpriseai/aim-radeon-qwen-qwen3-6-35b-a3b:2026.11.0"
+  "amdenterpriseai/aim-radeon-meta-llama-llama-3-1-8b-instruct:2026.11.0"
+  "amdenterpriseai/aim-radeon-qwen-qwen3-vl-8b-instruct:2026.11.0"
+  "amdenterpriseai/aim-radeon-qwen-qwen3-5-9b:2026.11.0"
+)) }}
 {{- end }}
