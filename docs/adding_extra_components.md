@@ -178,7 +178,9 @@ resources. AI Gateway uses `AIGatewayRoute` and `AIServiceBackend`. Application
 charts often do not include these resources because they describe cluster
 routing. The required resources depend on the integration. The
 [`semantic-router`](../root-extras/blueprints/semantic-router/README.md)
-blueprint shows Envoy Gateway ext_proc with AI Gateway routes and backends.
+blueprint ships a chart for those resources, and the
+Application reads it from this repo. The directory source below is the other
+way to ship plain manifests.
 
 Point an additional source at a directory of plain YAML in the overlay repo.
 ArgoCD combines the output of every source that sets `path`/`chart`, so the
@@ -262,24 +264,20 @@ well-known one:
 placeholder values pointing at a fake repo. Shows the shape; deploys nothing.
 
 **`root-extras/blueprints/<name>/`** — real, tested config for a named upstream
-component, pre-filled except for the parts only you know. Each blueprint ships
-an `extraApps.yaml` envelope, a `values.yaml`, a README covering prerequisites
-and which fields to edit, and — where the upstream chart is missing resources
-the cluster needs — a `manifests/` directory. The README carries `curl` commands
-that pull them straight into a clone of your overlay repo; then edit the `TODO`s.
-They are plain copies — once taken, they no longer track this repo, so a
-blueprint change here will not alter a running cluster.
+component. Each blueprint ships an `extraApps.yaml` envelope, a `values.yaml`,
+a README, and, where the upstream chart lacks resources the cluster needs, a
+chart for them. The envelope reads all of it from this repo at the cluster's
+`clusterForge.targetRevision`, so the overlay needs only the `extraApps` entry.
+Overrides go in an optional values file in the overlay.
 
 | Blueprint | What it deploys |
 |---|---|
 | [`semantic-router`](../root-extras/blueprints/semantic-router/README.md) | vLLM Semantic Router + dashboard; Envoy external processor selects a model for each request |
 
-Note the blueprint's `values.yaml` and `manifests/` land in your overlay repo and
-are read by ArgoCD directly, so unlike the `extraApps` block they are **not**
-passed through `tpl` — `{{ .Values.global.domain }}` will not resolve in either.
-Anything that has to derive from forwarded context belongs in the envelope's
-inline `helm.values` instead; in a manifest it has to be written out literally
-(see [Shipping static manifests alongside a chart](#shipping-static-manifests-alongside-a-chart)).
+The blueprint values files are Helm values read by ArgoCD directly, so
+`root-extras` does not pass them through `tpl`. The envelope sets values that
+derive from the cluster domain with `helm.parameters`, which it does pass
+through `tpl`.
 
 ## Verifying locally
 

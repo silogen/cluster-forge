@@ -1,34 +1,42 @@
-# vLLM Semantic Router — this file is extra-apps-values.yaml for a cluster with
-# no other extra components. If you already run some, add the `semantic-router:`
-# block below under your existing `extraApps:` key instead of replacing the file.
-# The chart config and gateway wiring it references live in two more files that
-# go in the same repo — see the README next to this one for ready-made commands.
+# vLLM Semantic Router as one ArgoCD Application. Every file it reads is in the
+# cluster-forge repo, so the entry needs nothing else in the overlay. Add it
+# under `extraApps:` in extra-apps-values.yaml. Optional overrides go in
+# extra-apps/semantic-router/values.yaml in the cluster-values repo.
 
 extraApps:
   semantic-router:
     project: default
     sources:
+      # Upstream router and dashboard chart.
       - repoURL: https://github.com/vllm-project/semantic-router.git
         path: deploy/helm/semantic-router
-        # Pinned to a revision we have tested end-to-end. Bump deliberately
-        # after re-validating, never track a branch.
-        targetRevision: "e79e43859ebae63ea4c935eab373cd11e3027745"
+        # Config schema v0.5. values.yaml pins both image tags to this commit.
+        targetRevision: "9968ac62a50aa0f79385b079f59170906d849a0c"
         helm:
+          ignoreMissingValueFiles: true
           valueFiles:
+            - $cluster-forge/root-extras/blueprints/semantic-router/values.yaml
             - $cluster-values/extra-apps/semantic-router/values.yaml
-      # Gateway wiring (HTTPRoute + EnvoyExtensionPolicy), applied by this same
-      # Application so it syncs and prunes with the chart. Drop this source if
-      # you do not want the router in the request path — but if you keep it, the
-      # directory must exist and be non-empty in the overlay repo or ArgoCD
-      # fails the whole Application and the chart goes down with it.
-      - repoURL: "{{ .Values.externalValues.repoUrl }}"
-        targetRevision: "{{ .Values.externalValues.targetRevision }}"
-        path: extra-apps/semantic-router/manifests
-        directory:
-          recurse: true
-      # The overlay repo the $cluster-values alias above resolves against.
-      # externalValues is forwarded by cluster-forge-extras, so this needs no
-      # editing.
+          parameters:
+            - name: dashboard.httpRoute.hostname
+              value: "sr-dashboard.{{ .Values.global.domain }}"
+      # Gateway chart. It reads the same values files as the router chart.
+      - repoURL: "{{ .Values.clusterForge.repoUrl }}"
+        targetRevision: "{{ .Values.clusterForge.targetRevision }}"
+        path: root-extras/blueprints/semantic-router/chart
+        helm:
+          ignoreMissingValueFiles: true
+          valueFiles:
+            - $cluster-forge/root-extras/blueprints/semantic-router/values.yaml
+            - $cluster-values/extra-apps/semantic-router/values.yaml
+          parameters:
+            - name: routing.hostname
+              value: "sr.{{ .Values.global.domain }}"
+      # Resolve the $cluster-forge and $cluster-values aliases above. They
+      # produce no manifests.
+      - repoURL: "{{ .Values.clusterForge.repoUrl }}"
+        targetRevision: "{{ .Values.clusterForge.targetRevision }}"
+        ref: cluster-forge
       - repoURL: "{{ .Values.externalValues.repoUrl }}"
         targetRevision: "{{ .Values.externalValues.targetRevision }}"
         ref: cluster-values
