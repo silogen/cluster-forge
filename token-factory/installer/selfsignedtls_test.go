@@ -58,7 +58,8 @@ func clusterTLS(annotations map[string]string) *corev1.Secret {
 }
 
 // A site, or cluster-bloom, can bring its own cluster-tls Secret. The package
-// must not overwrite it, but it must keep the certificate that it made itself.
+// must not overwrite it, also when another Certificate of the site issued it,
+// but it must keep the certificate that it made itself.
 func TestTheSelfSignedCertificateKeepsTheSecretOfTheSite(t *testing.T) {
 	if !rendersCertificate(t) {
 		t.Error("no cluster-tls Secret: the package must make the Certificate")
@@ -68,6 +69,10 @@ func TestTheSelfSignedCertificateKeepsTheSecretOfTheSite(t *testing.T) {
 	}
 	issued := clusterTLS(map[string]string{"cert-manager.io/certificate-name": "selfsigned-cert"})
 	if !rendersCertificate(t, issued) {
-		t.Error("a cluster-tls Secret that cert-manager issued: the package must keep its Certificate")
+		t.Error("a cluster-tls Secret of its own Certificate: the package must keep its Certificate")
+	}
+	other := clusterTLS(map[string]string{"cert-manager.io/certificate-name": "letsencrypt-cert"})
+	if rendersCertificate(t, other) {
+		t.Error("a cluster-tls Secret of another Certificate: the package must not make a second one")
 	}
 }
