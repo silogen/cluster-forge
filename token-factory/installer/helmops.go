@@ -121,6 +121,11 @@ func installPackage(ctx context.Context, c *cluster, name, namespace string, val
 		infof("attempt %d for %s failed: %v, wait 20s and try again", attempt, name, lastErr)
 		time.Sleep(20 * time.Second)
 	}
+	if operationPending(lastErr) {
+		return fmt.Errorf("install of %s failed after 3 attempts: %w\n  if no other run is active, "+
+			"an interrupted run left the release pending: run 'helm -n %s rollback %s' and install again",
+			name, lastErr, namespace, name)
+	}
 	return fmt.Errorf("install of %s failed after 3 attempts: %w", name, lastErr)
 }
 
@@ -350,6 +355,14 @@ func timedOut(err error) bool {
 	msg := err.Error()
 	return strings.Contains(msg, "context deadline exceeded") ||
 		strings.Contains(msg, "timed out waiting for the condition")
+}
+
+// operationPending matches the text of an unexported helm error. An install
+// that stops in the middle leaves the release pending, and each later run gets
+// this error. The installer does not roll back: the lock can also protect a
+// run of another operator.
+func operationPending(err error) bool {
+	return strings.Contains(err.Error(), "another operation (install/upgrade/rollback) is in progress")
 }
 
 func isCreating(pod *corev1.Pod) bool {

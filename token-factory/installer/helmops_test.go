@@ -85,3 +85,15 @@ func TestTimedOut(t *testing.T) {
 		}
 	}
 }
+
+func TestOperationPending(t *testing.T) {
+	cases := map[string]bool{
+		"another operation (install/upgrade/rollback) is in progress": true,
+		"context deadline exceeded":                                   false,
+	}
+	for msg, want := range cases {
+		if got := operationPending(errors.New(msg)); got != want {
+			t.Errorf("operationPending(%q) = %v, want %v", msg, got, want)
+		}
+	}
+}
