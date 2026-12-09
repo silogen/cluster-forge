@@ -133,20 +133,36 @@ smallModel:
                 name: hf-token
                 key: token
                 optional: true
-    # Per platform: model image, and spec fields merged over spec.
+    # Hugging Face id of the model. The AIMProfile below uses it.
+    modelId: meta-llama/Llama-3.2-3B-Instruct
+    # Per platform: model image, spec fields merged over spec, and an optional
+    # aimProfile. With aimProfile the chart renders an AIMProfile
+    # <name>-<platform> and the AIMService selects it by name.
     platforms:
       epyc:
         image: docker.io/amdenterpriseai/aim-epyc-meta-llama-llama-3-2-3b-instruct:0.13.0
+        # The image's EPYC profiles need 92 or more cores, so none matches a
+        # small node. This profile is the Zen4 latency profile for 8 cores.
+        aimProfile:
+          acceleratorCount: 8
+          engineArgs:
+            dtype: bfloat16
+            enable-chunked-prefill: true
+            max-num-batched-tokens: 512
+            max-num-seqs: 8
+          engineEnv:
+            OMP_NUM_THREADS: "8"
+            VLLM_CPU_KVCACHE_SPACE: "8"
+            VLLM_CPU_NUM_OF_RESERVED_CPU: "1"
+            VLLM_CPU_OMP_THREADS_BIND: auto
+          modelSize: 8Gi
         spec:
-          profile:
-            selector:
-              minimumType: unoptimized
-              acceleratorType: cpu
-          # Sized for a 16 vCPU, 96 GiB node that also runs the platform.
+          # A 16 vCPU node running the platform has about 4 CPUs left to
+          # request. The limit lets the model use idle CPUs.
           resources:
             requests:
-              cpu: "6"
-              memory: 24Gi
+              cpu: "3"
+              memory: 16Gi
             limits:
               cpu: "12"
               memory: 32Gi
