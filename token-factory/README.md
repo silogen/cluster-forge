@@ -145,9 +145,12 @@ only `--kubeconfig` and `KUBECONFIG`, so set one of them. To run the
 installer on another machine, copy `~/.kube/config` from the node. Its server
 address is the node address.
 
-The package `selfsigned-tls` makes no certificate when a `cluster-tls` Secret
-that cert-manager did not issue already exists. Thus the certificate of
-cluster-bloom stays. `uninstall` deletes the namespace `envoy-gateway-system`
+With `token-factory install`, the package `selfsigned-tls` makes no
+certificate when a `cluster-tls` Secret that it did not issue already exists.
+Thus the certificate of cluster-bloom stays. With the Argo CD output, take the
+package `selfsigned-tls` out or replace it, because there it overwrites the
+Secret. The certificate that `CERT_OPTION: generate` makes is valid for 365
+days, and cluster-bloom does not renew it. `uninstall` deletes the namespace `envoy-gateway-system`
 and the Secret with it.
 
 ## The token-factory profile
@@ -269,8 +272,9 @@ ingress-nginx, collides with it. Disable that ingress controller, or use
 - The metrics panels stay empty. There is no Prometheus.
 - The browser shows a certificate warning, because the `selfsigned-tls`
   package makes a self-signed certificate. Make your own `cluster-tls` Secret
-  in `envoy-gateway-system` before the install to remove the warning. The
-  package then makes no certificate.
+  in `envoy-gateway-system` before `token-factory install` to remove the
+  warning. The package then makes no certificate. With the Argo CD output,
+  take the package out or replace it.
 - PostgreSQL is one Pod with one volume. There is no backup and no high
   availability.
 - A model volume is about two times the model size, because the AIWB chart
