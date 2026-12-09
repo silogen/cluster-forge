@@ -31,7 +31,7 @@ pass "ai-gateway-webhook-health.sh rejects unknown flags"
 rendered="$(mktemp)"
 trap 'rm -f "${rendered}"' EXIT
 
-helm template test sources/envoy-ai-gateway/v1.0.0 \
+helm template test sources/envoy-ai-gateway/v1.3.0 \
   --namespace envoy-ai-gateway-system \
   --set controller.mutatingWebhook.certManager.enable=true \
   > "${rendered}"
