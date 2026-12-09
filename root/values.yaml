@@ -42,7 +42,7 @@ apps:
         value: "{{ .Values.global.aiGateway.bodyAuthMaxRequestBytes | int64 }}"
   aim-engine:
     repoURL: "{{ .Values.ociRegistry.dockerHub }}"
-    repoVersion: "0.2.7"
+    repoVersion: "0.2.8"
     chart: "aim-engine-chart"
     namespace: aim-system
     valuesFile: values.yaml
@@ -51,12 +51,15 @@ apps:
       - name: manager.image.repository
         value: amdenterpriseai/aim-engine
       - name: manager.artifactDownloaderImage
-        value: docker.io/amdenterpriseai/aim-artifact-downloader:v0.2.7
+        value: docker.io/amdenterpriseai/aim-artifact-downloader:v0.2.8
       - name: clusterRuntimeConfig.enable
         value: 'false'
+      # The chart default (0.11) labels EPYC nodes as a generic CPU, so no EPYC profile matches.
+      - name: acceleratorDetector.cpu.image.tag
+        value: "0.13"
   aim-engine-crds:
     repoURL: "{{ .Values.ociRegistry.dockerHub }}"
-    repoVersion: "0.2.7"
+    repoVersion: "0.2.8"
     chart: "aim-engine-crds-chart"
     namespace: aim-system
     syncWave: 0

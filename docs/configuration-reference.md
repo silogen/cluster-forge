@@ -9,7 +9,8 @@ root `global` keys, install scripts, and platform gate helpers.
 |-------------|-----------|----------------|---------|
 | `aim-engine` | `clusterRuntimeConfig.enable` | `'false'` | Quoted string so Argo CD / Helm pass a boolean-looking value without YAML converting it to a boolean. When `'false'`, the aim-engine chart does not render `AIMClusterRuntimeConfig`. Set `'true'` for OpenShift/manual installs that need aim-engine-managed routing (see `docs/openshift/install.sh` and `docs/manual_helm_install/aiwb-standalone/scripts/install_base.sh`). |
 | `aim-engine` | `manager.image.repository` | `amdenterpriseai/aim-engine` | aim-engine controller image repository (tag comes from the chart / `repoVersion`). |
-| `aim-engine` | `manager.artifactDownloaderImage` | `docker.io/amdenterpriseai/aim-artifact-downloader:v0.2.6` | Full image reference for the artifact-downloader sidecar. The tag includes the `v` prefix. |
+| `aim-engine` | `manager.artifactDownloaderImage` | `docker.io/amdenterpriseai/aim-artifact-downloader:v0.2.8` | Full image reference for the artifact-downloader sidecar. The tag includes the `v` prefix. |
+| `aim-engine` | `acceleratorDetector.cpu.image.tag` | `"0.13"` | `aim-epyc-base` tag for the CPU accelerator detector. The chart default `0.11` labels EPYC nodes `aim-accelerator.CPU` instead of the EPYC model (for example `EPYC_ZEN4`), so no EPYC profile matches. |
 | `ai-gateway-discovery` | `controller.bodyAuthMaxRequestBytes` | `4194304` (from `global.aiGateway.bodyAuthMaxRequestBytes`) | Per-model catch-all SecurityPolicy body-authz ceiling. Must match `envoy-gateway-config`'s `aiGateway.bodyAuthMaxRequestBytes`. |
 | `envoy-gateway-config` | `aiGateway.bodyAuthMaxRequestBytes` | `4194304` (from `global.aiGateway.bodyAuthMaxRequestBytes`) | Gateway-scoped `ai-gateway-default-deny` `bodyToExtAuth.maxRequestBytes`. See [AI Gateway body-authz request size](#ai-gateway-body-authz-request-size). |
 

@@ -22,7 +22,7 @@ components:
     licenseUrl: https://github.com/silogen/kaiwo/blob/main/LICENSE
   aim-engine:
     path: null
-    repoVersion: 0.2.7
+    repoVersion: 0.2.8
     type: helm
     valuesFile: values.yaml
     sourceUrl: oci://registry-1.docker.io/amdenterpriseai/aim-engine-chart
@@ -31,7 +31,7 @@ components:
     licenseUrl: https://github.com/silogen/aim-engine/blob/main/LICENSE
   aim-engine-crds:
     path: null
-    repoVersion: 0.2.7
+    repoVersion: 0.2.8
     type: helm
     sourceUrl: oci://registry-1.docker.io/amdenterpriseai/aim-engine-crds-chart
     projectUrl: https://github.com/silogen/cluster-forge/tree/main/sources/aim-engine-crds
