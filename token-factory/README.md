@@ -503,6 +503,8 @@ The AppProject of `--project` must allow:
 - The git repository as a source.
 - The destination `https://kubernetes.default.svc` and every namespace of the
   profile. The table in [Packages](#packages) gives them.
+- The namespace of `--argocd-namespace` and the kind `Application` of the
+  group `argoproj.io`. The parent makes the children there.
 - Cluster-scoped kinds, for example `clusterResourceWhitelist` with group
   `*` and kind `*`. The packages make CRDs, a Namespace, ClusterRoles,
   webhook configurations and cluster-scoped objects of Kyverno, cert-manager
