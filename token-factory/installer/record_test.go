@@ -6,12 +6,12 @@ import (
 	"testing"
 )
 
-// The base of demo and the packages that only demo adds, in install order.
+// The base of token-factory and the packages that only token-factory adds, in install order.
 var (
 	basePackages = []string{"kyverno", "kyverno-policies-storage-local-path", "cert-manager",
 		"amd-gpu-operator", "amd-gpu-operator-config", "kserve-crds", "kserve",
 		"gateway-api-crds", "aim-engine-crds", "aim-engine", "aim-catalog"}
-	demoOnly = []string{"envoy-gateway", "selfsigned-tls", "envoy-gateway-config",
+	tokenFactoryOnly = []string{"envoy-gateway", "selfsigned-tls", "envoy-gateway-config",
 		"opentelemetry-crds", "aiwb-demo-secrets", "postgres", "dex", "aiwb"}
 )
 
@@ -58,18 +58,18 @@ func mustLoadForRemoval(t *testing.T, name string) *profile {
 
 func TestTheSharedBaseStaysWhenBothProfilesAreRecorded(t *testing.T) {
 	record := recordOf(map[string][]string{
-		"demo":    concat(basePackages, demoOnly),
-		"default": basePackages,
+		"token-factory": concat(basePackages, tokenFactoryOnly),
+		"default":       basePackages,
 	})
-	p := mustLoadForRemoval(t, "demo")
-	installed := installedSet(concat(basePackages, demoOnly)...)
+	p := mustLoadForRemoval(t, "token-factory")
+	installed := installedSet(concat(basePackages, tokenFactoryOnly)...)
 
 	plan, err := planRemoval(record, p, true, installed, packagesOfRun(record, p))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(plan.Remove, reversed(demoOnly)) {
-		t.Errorf("the removal is %v, want the demo packages last first %v", plan.Remove, reversed(demoOnly))
+	if !reflect.DeepEqual(plan.Remove, reversed(tokenFactoryOnly)) {
+		t.Errorf("the removal is %v, want the token-factory packages last first %v", plan.Remove, reversed(tokenFactoryOnly))
 	}
 	if !reflect.DeepEqual(plan.Keep, reversed(basePackages)) {
 		t.Errorf("the plan keeps %v, want every package of default", plan.Keep)
@@ -80,9 +80,9 @@ func TestTheSharedBaseStaysWhenBothProfilesAreRecorded(t *testing.T) {
 }
 
 func TestTheWholeProfileGoesWhenOnlyTheChildIsRecorded(t *testing.T) {
-	all := concat(basePackages, demoOnly)
-	record := recordOf(map[string][]string{"demo": all})
-	p := mustLoadForRemoval(t, "demo")
+	all := concat(basePackages, tokenFactoryOnly)
+	record := recordOf(map[string][]string{"token-factory": all})
+	p := mustLoadForRemoval(t, "token-factory")
 
 	plan, err := planRemoval(record, p, true, installedSet(all...), packagesOfRun(record, p))
 	if err != nil {
@@ -195,37 +195,37 @@ func TestAnInstalledPackageOutsideTheRecordKeepsItsProvider(t *testing.T) {
 
 func TestARecordedChildGoesBeforeItsBase(t *testing.T) {
 	record := recordOf(map[string][]string{
-		"default":     basePackages,
-		"demo":        concat(basePackages, demoOnly),
-		"default-cpu": basePackages,
+		"default":       basePackages,
+		"token-factory": concat(basePackages, tokenFactoryOnly),
+		"default-cpu":   basePackages,
 	})
 	order, err := removalOrder(record)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"demo", "default", "default-cpu"}
+	want := []string{"token-factory", "default", "default-cpu"}
 	if !reflect.DeepEqual(order, want) {
 		t.Errorf("the removal order is %v, want %v", order, want)
 	}
 }
 
 func TestTheSecondProfileOfARunTakesTheBaseWithIt(t *testing.T) {
-	all := concat(basePackages, demoOnly)
-	record := recordOf(map[string][]string{"demo": all, "default": basePackages})
-	demo, base := mustLoadForRemoval(t, "demo"), mustLoadForRemoval(t, "default")
-	mine := packagesOfRun(record, demo, base)
+	all := concat(basePackages, tokenFactoryOnly)
+	record := recordOf(map[string][]string{"token-factory": all, "default": basePackages})
+	tf, base := mustLoadForRemoval(t, "token-factory"), mustLoadForRemoval(t, "default")
+	mine := packagesOfRun(record, tf, base)
 	installed := installedSet(all...)
 
-	first, err := planRemoval(record, demo, true, installed, mine)
+	first, err := planRemoval(record, tf, true, installed, mine)
 	if err != nil {
 		t.Fatal(err)
 	}
-	delete(record, "demo")
+	delete(record, "token-factory")
 	second, err := planRemoval(record, base, true, installed, mine)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(first.Remove, reversed(demoOnly)) || len(first.Keep) != len(basePackages) {
+	if !reflect.DeepEqual(first.Remove, reversed(tokenFactoryOnly)) || len(first.Keep) != len(basePackages) {
 		t.Errorf("the first plan removes %v and keeps %v", first.Remove, first.Keep)
 	}
 	if !reflect.DeepEqual(second.Remove, reversed(basePackages)) || len(second.Keep) != 0 {

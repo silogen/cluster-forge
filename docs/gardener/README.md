@@ -59,7 +59,7 @@ break Gardener, it can remove your own access to the machine.
 
 Chapters 0 to 4 build the host and the cluster from bare metal. Chapters 5 to
 15 install AMD Enterprise AI on the result: they prepare the cluster, then
-install the `demo-cpu` profile with [Token Factory](../../token-factory/README.md).
+install the `token-factory-cpu` profile with [Token Factory](../../token-factory/README.md).
 Token Factory is the correct path here, because its `default-cpu` profile
 already holds the storage policy that a one-node cluster needs, and its
 database is one pod.
@@ -2159,7 +2159,7 @@ echo "pods now: $(kubectl get pods -A --no-headers | wc -l)"
 | Kubernetes | 1.28 or newer. The test used 1.35.4. |
 | Nodes | One is sufficient. The node must not have a taint, or the charts need a toleration. |
 | Storage class | One class named `default`. Gardener supplies it. |
-| GPU | Not necessary for `demo-cpu`. The test node has one MI350P, and `demo-cpu` does not use it. |
+| GPU | Not necessary for `token-factory-cpu`. The test node has one MI350P, and `token-factory-cpu` does not use it. |
 | Addresses | One free address in the MetalLB pool. Gardener uses one of three. |
 | Network | The node pulls from `docker.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`, `gcr.io` and `github.io`. |
 
@@ -2332,13 +2332,13 @@ those requests to `ReadWriteOnce`.
 
 ### 8.4 The AMD device plugin, for the GPU profile only
 
-`demo-cpu` does not install the AMD GPU Operator, so a device plugin that
+`token-factory-cpu` does not install the AMD GPU Operator, so a device plugin that
 somebody installed by hand does no damage. Leave it.
 
-The `demo` profile does install the operator, and the operator starts its own
+The `token-factory` profile does install the operator, and the operator starts its own
 `rocm/k8s-device-plugin` from a `DeviceConfig`. Two device plugins on one node
 compete for the same socket, and the GPU count then changes between 0 and 1.
-Remove the manual one before you install `demo`:
+Remove the manual one before you install `token-factory`:
 
 ```bash
 kubectl delete daemonset amdgpu-device-plugin-daemonset -n kube-system --ignore-not-found
@@ -2425,13 +2425,13 @@ cd token-factory
 just all
 ```
 
-Then install the demo. `--no-gpu` adds `-cpu` to the profile name, so this
-installs `demo-cpu`:
+Then install Token Factory. `--no-gpu` adds `-cpu` to the profile name, so this
+installs `token-factory-cpu`:
 
 ```bash
 export KUBECONFIG=/path/to/cluster.kubeconfig
 cd token-factory
-just install demo --no-gpu --var domain=10.20.154.251.nip.io
+just install token-factory --no-gpu --var domain=10.20.154.251.nip.io
 ```
 
 The pool of section 8.2 gives the gateway an address, so `gatewayServiceType`
@@ -2445,7 +2445,7 @@ again after you correct the cause; an install is idempotent.
 Give the installer a Docker Hub credential to lift the pull limit of section 12:
 
 ```bash
-just install demo --no-gpu --var domain=<domain> \
+just install token-factory --no-gpu --var domain=<domain> \
   --pull-secret ~/.docker/config.json
 ```
 
@@ -2472,8 +2472,8 @@ Then run the smoke tests of Token Factory:
 
 ```bash
 cd token-factory
-just smoke-demo      # the core serves a model
-just smoke-ui        # login, API, deploy and chat
+just smoke-token-factory   # the core serves a model
+just smoke-ui              # login, API, deploy, chat and API key
 ```
 
 Check that the Gardener side is still correct:
@@ -2496,9 +2496,9 @@ shoot, and this is normal:
 
 - **One node.** Each chart runs one replica. A node restart stops the
   platform.
-- **CPU inference.** `demo-cpu` answers slowly, and a large model does not
-  fit. Use `demo` for real work.
-- **One GPU**, with the `demo` profile. One model serves at a time.
+- **CPU inference.** `token-factory-cpu` answers slowly, and a large model does not
+  fit. Use `token-factory` for real work.
+- **One GPU**, with the `token-factory` profile. One model serves at a time.
 - **Local storage.** `local-path` volumes are on the node. They do not move,
   and a node loss is a data loss.
 - **A new Kubernetes version.** The test used 1.35.4. The platform is tested
@@ -2520,7 +2520,7 @@ shoot, and this is normal:
 | The node agent logs `secrets "gardener-node-agent-..." is forbidden` | The same cause. | Section 8.1, step two. |
 | A `PersistentVolumeClaim` stays `Pending` | The Kyverno storage policy is absent. | Use a profile that extends `default-cpu`. Section 8.3. |
 | A `Service` of type `LoadBalancer` has no address | The MetalLB pool is full. | Section 8.2. |
-| The GPU count changes between 0 and 1 | Two device plugins, with the `demo` profile. | Section 8.4. |
+| The GPU count changes between 0 and 1 | Two device plugins, with the `token-factory` profile. | Section 8.4. |
 | A pod in `kube-system` has no network | A Gardener network policy denies it. | Use a different namespace. |
 | An image pull reports `429 toomanyrequests` | The Docker Hub limit. | Section 12. |
 | The browser warns about the certificate after a reinstall | The profile made the self-signed `Certificate` again. | Section 9, the three commands. |
@@ -2534,7 +2534,7 @@ shoot, and this is normal:
 
 ```bash
 cd token-factory
-installer/token-factory uninstall demo-cpu
+installer/token-factory uninstall token-factory-cpu
 ```
 
 The installer shows what goes, and it asks before it removes anything. Add `--yes` to
@@ -2600,7 +2600,7 @@ static IP; running it unmodified against a different host will either fail or
 strand the machine with no console.
 
 The two cluster scripts take no such block. `8-preflight.sh` reads `PROFILE`
-from the environment, which defaults to `demo-cpu`; set `PROFILE=demo` to
+from the environment, which defaults to `token-factory-cpu`; set `PROFILE=token-factory` to
 check the GPU profile instead. `8-prepare.sh` takes `--dry-run`, `--gpu`, and
 `GARDEN_KUBECONFIG` for the pod-limit step in section 8.1.
 

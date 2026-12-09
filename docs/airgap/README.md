@@ -206,11 +206,11 @@ ls haul/cluster-forge/sources/kuberay-operator/1.4.2/Chart.yaml
 
 Skip the clone if `haul/cluster-forge` already exists. To pack from a
 branch that is not `main`, pass `--branch`. To pack a Token Factory profile
-(`default`, `default-cpu`, `demo`, `demo-cpu`) instead of the full
+(`default`, `default-cpu`, `token-factory`, `token-factory-cpu`) instead of the full
 OpenShift stack, pass `--profile` as well:
 
 ```bash
-./hauler.sh --profile demo --branch <branch> none-model-images --skip-transfer
+./hauler.sh --profile token-factory --branch <branch> none-model-images --skip-transfer
 ```
 
 The store and the two archives live under `docs/airgap/haul/` and are
@@ -1562,9 +1562,9 @@ curl -fsSL -o hauler.sh https://raw.githubusercontent.com/silogen/cluster-forge/
 curl -fsSL -o dehauler.sh https://raw.githubusercontent.com/silogen/cluster-forge/refs/heads/main/docs/airgap/dehauler.sh
 chmod +x hauler.sh dehauler.sh
 
-./hauler.sh --profile demo-cpu --skip-transfer
+./hauler.sh --profile token-factory-cpu --skip-transfer
 # If other branch needed, just pass as argument
-# ./hauler.sh --profile demo-cpu --branch main none-model-images --skip-transfer
+# ./hauler.sh --profile token-factory-cpu --branch main none-model-images --skip-transfer
 ```
 
 #### 5.2 Transfer the binary
@@ -1575,7 +1575,7 @@ chmod +x hauler.sh dehauler.sh
 
 #### 5.3 Dehaul step
 
-Depending on the profile used, user might need to add additional env variables for the demo profile because of the of the endpoints needed for the gateway.
+Depending on the profile used, user might need to add additional env variables for the token-factory profile because of the of the endpoints needed for the gateway.
 
 #### 5.3.1 default profiles
 
@@ -1584,7 +1584,7 @@ cd /mnt/disk0/airgap/haul
 sudo env PATH="/usr/local/bin:/var/lib/rancher/rke2/bin:$PATH" KUBECONFIG=/etc/rancher/rke2/rke2.yaml DOMAIN=my-hauler-domain.example.com ./dehauler.sh /mnt/disk0/demo/eai-airgap.tar
 ```
 
-#### 5.3.2 demo profiles
+#### 5.3.2 token-factory profiles
 
 ```bash
 cd /mnt/disk0/airgap/haul

@@ -10,7 +10,7 @@
 #   ./hauler.sh none-model-images
 #   ./hauler.sh none-model-images amdenterpriseai/aim-qwen-qwen3-32b:0.13.0
 #   ./hauler.sh none-model-images --skip-transfer -- amdenterpriseai/aim-google-gemma-3-1b-it:0.12.0
-#   ./hauler.sh --profile demo --branch <branch> none-model-images --skip-transfer
+#   ./hauler.sh --profile token-factory --branch <branch> none-model-images --skip-transfer
 set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
@@ -35,7 +35,7 @@ Usage: hauler.sh [all-model-images|none-model-images] [--profile NAME]
   none-model-images  3.43: pack the AIM catalog chart only. Extra arguments
                      are hauled with hauler store add image (nothing else).
   --profile NAME     Pack only a Token Factory profile (default, default-cpu,
-                     demo, demo-cpu) from token-factory/profiles/<NAME>.yaml.
+                     token-factory, token-factory-cpu) from token-factory/profiles/<NAME>.yaml.
                      Without this flag the script packs the full OpenShift
                      EAI stack.
   --branch NAME      Clone or check out silogen/cluster-forge at NAME into
@@ -114,9 +114,9 @@ fi
 
 if [[ -n "$PROFILE" ]]; then
   case "$PROFILE" in
-    default|default-cpu|demo|demo-cpu) ;;
+    default|default-cpu|token-factory|token-factory-cpu) ;;
     *)
-      echo "unknown profile: ${PROFILE} (use default, default-cpu, demo, or demo-cpu)" >&2
+      echo "unknown profile: ${PROFILE} (use default, default-cpu, token-factory, or token-factory-cpu)" >&2
       exit 1
       ;;
   esac
@@ -195,7 +195,7 @@ resolve_cf_root() {
 
 # Base packages first. A child entry with the same name keeps the base place
 # and replaces the base values as a whole; names that only the child has go
-# last. A commented entry (seaweedfs in demo) is not a package.
+# last. A commented entry (seaweedfs in token-factory) is not a package.
 load_profile_packages() {
   local name="$1"
   local file="${CF_ROOT}/token-factory/profiles/${name}.yaml"

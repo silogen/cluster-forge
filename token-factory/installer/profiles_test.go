@@ -20,14 +20,14 @@ const aimEngineChart = "aim-engine-chart"
 // The packages that only the GPU profiles hold.
 var gpuPackages = map[string]bool{"amd-gpu-operator": true, "amd-gpu-operator-config": true}
 
-var demoOnlyKeys = map[string]interface{}{
-	aimEngineChart + ".crd.enable":                                   false,
-	aimEngineChart + ".clusterRuntimeConfig.enable":                  false,
+var childOnlyKeys = map[string]interface{}{
+	aimEngineChart + ".crd.enable":                                       false,
+	aimEngineChart + ".clusterRuntimeConfig.enable":                      false,
 	aimEngineChart + ".scaleFromZero.gatewayMetricsCollector.management": "external",
 }
 
 func TestACPUProfileIsItsGPUTwinWithoutTheGPUPackages(t *testing.T) {
-	for _, pair := range [][2]string{{"default", "default-cpu"}, {"demo", "demo-cpu"}} {
+	for _, pair := range [][2]string{{"default", "default-cpu"}, {"token-factory", "token-factory-cpu"}} {
 		gpu, cpu := sourceProfile(t, pair[0]), sourceProfile(t, pair[1])
 		var gpuNames []string
 		for _, entry := range gpu.Packages {
@@ -72,25 +72,25 @@ func TestACPUProfileIsItsGPUTwinWithoutTheGPUPackages(t *testing.T) {
 }
 
 // mergeProfiles replaces a package entry as a whole, so the aim-engine entry
-// of a demo must restate every value of the base entry.
-func TestADemoRestatesTheAimEngineValuesOfItsBase(t *testing.T) {
-	for _, pair := range [][2]string{{"default", "demo"}, {"default-cpu", "demo-cpu"}} {
-		base, demo := rawProfile(t, pair[0]), rawProfile(t, pair[1])
-		if demo.Extends != pair[0] {
-			t.Errorf("%s extends %q, want %s", pair[1], demo.Extends, pair[0])
+// of a child profile must restate every value of the base entry.
+func TestAChildProfileRestatesTheAimEngineValuesOfItsBase(t *testing.T) {
+	for _, pair := range [][2]string{{"default", "token-factory"}, {"default-cpu", "token-factory-cpu"}} {
+		base, tf := rawProfile(t, pair[0]), rawProfile(t, pair[1])
+		if tf.Extends != pair[0] {
+			t.Errorf("%s extends %q, want %s", pair[1], tf.Extends, pair[0])
 		}
 		want := map[string]interface{}{}
 		leaves("", packageValues(base, "aim-engine"), want)
-		for key, value := range demoOnlyKeys {
+		for key, value := range childOnlyKeys {
 			if _, taken := want[key]; taken {
-				t.Errorf("%s already sets %s, the demo cannot add it", pair[0], key)
+				t.Errorf("%s already sets %s, the child cannot add it", pair[0], key)
 			}
 			want[key] = value
 		}
 		got := map[string]interface{}{}
-		leaves("", packageValues(demo, "aim-engine"), got)
+		leaves("", packageValues(tf, "aim-engine"), got)
 		if !reflect.DeepEqual(got, want) {
-			t.Errorf("the aim-engine values of %s are not those of %s plus the three demo keys:\n  got  %v\n  want %v",
+			t.Errorf("the aim-engine values of %s are not those of %s plus the three keys of the child:\n  got  %v\n  want %v",
 				pair[1], pair[0], got, want)
 		}
 	}

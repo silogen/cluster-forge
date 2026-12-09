@@ -9,7 +9,7 @@ date: 2026-09-17
 for AMD Instinct GPUs. It holds the AMD GPU operator, turns the accelerator
 detector on and takes the Instinct family of the catalog. `--no-gpu` adds
 `-cpu` to the profile name, so `install --no-gpu` installs `default-cpu` and
-`install demo --no-gpu` installs `demo-cpu`. The flag is refused when the name
+`install token-factory --no-gpu` installs `token-factory-cpu`. The flag is refused when the name
 already ends with `-cpu`.
 
 The installer never selects a profile on its own. The GPU profile supports

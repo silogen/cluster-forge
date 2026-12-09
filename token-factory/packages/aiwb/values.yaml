@@ -16,19 +16,21 @@ aiwb-chart:
     clientId: aiwb
     secretName: aiwb-oidc-client-secret
     audience: aiwb
-  # OpenBao is not in the demo. With this value the chart reads no token
+  # OpenBao is not in Token Factory. With this value the chart reads no token
   # Secret and hides the API-key page.
   openBao:
     enabled: false
-  # There is no ai-gateway in the demo.
+  # There is no ai-gateway in Token Factory.
   aiGateway:
     enabled: false
-# A token of the OIDC issuer on the model routes of workloads.<domain>. Get
-# one with `just show-token-demo`. Envoy reads the keys from the issuer
-# Service in the cluster, not through auth.<domain>, whose certificate is
-# self-signed.
+# The access control on the model routes of workloads.<domain>. Use one:
+#   apiKey  An API key from the Secret model-api-keys in the namespace of
+#           the models. Make and revoke keys with scripts/api-key.sh.
+#   jwt     A token of the OIDC issuer. Envoy reads the keys from the issuer
+#           Service in the cluster, not through auth.<domain>, whose
+#           certificate is self-signed.
+modelAuth: apiKey
 workloadsJwt:
-  enabled: true
   jwksService:
     name: dex
     namespace: dex

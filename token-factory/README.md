@@ -13,10 +13,11 @@ There are four profiles:
   AIWB, Dex, Kaiwo, Kueue, a gateway or a UI.
 - `default-cpu` gives the same on a cluster with no GPU: no GPU operator, no
   accelerator detector, and the EPYC family of the catalog.
-- `demo` extends `default` with a gateway, one PostgreSQL Pod, Dex as the OIDC
-  issuer and AIWB. It is a reference demo installation, not a production
-  installation. See [The demo profile](#the-demo-profile).
-- `demo-cpu` is the same demo on top of `default-cpu`.
+- `token-factory` extends `default` with a gateway, one PostgreSQL Pod, Dex as
+  the OIDC issuer and AIWB. A model call needs an API key. See
+  [The token-factory profile](#the-token-factory-profile).
+- `token-factory-cpu` is the same on top of `default-cpu`. It is a test aid
+  for a node with no GPU.
 
 A blank profile name is `default`. `--no-gpu` adds `-cpu` to the name. The
 profile `test-s3` exists for one test only, see [Test](#test).
@@ -72,22 +73,22 @@ just install --no-gpu   # default-cpu
 `just install` runs `installer/token-factory install`. See
 [The installer](#the-installer) for every command.
 
-## The demo profile
+## The token-factory profile
 
-The demo shows the whole path: log in through Dex, deploy a model from the
-catalog with the AIWB UI, and chat with the model. AIWB runs in standalone
+The profile gives the whole path: log in through Dex, deploy a model from the
+catalog with the AIWB UI, chat with the model, and call it with an API key. AIWB runs in standalone
 mode, so it needs no AIRM and no Kueue.
 
 ```bash
 export KUBECONFIG=/path/to/admin.kubeconfig
-just install demo --var domain=demo.example.com
+just install token-factory --var domain=tf.example.com
 ```
 
 On a cluster without a load balancer, give the node address to the gateway and
 use a `nip.io` name. On a cluster with no GPU, add `--no-gpu`:
 
 ```bash
-just install demo --no-gpu \
+just install token-factory --no-gpu \
   --var domain=10.0.255.181.nip.io \
   --var gatewayServiceType=ClusterIP \
   --var gatewayExternalIP=10.0.255.181
@@ -101,11 +102,11 @@ The profile declares three variables:
 | `gatewayServiceType` | Service type of the Envoy data plane. Default `LoadBalancer`. |
 | `gatewayExternalIP` | Node address that a `ClusterIP` Service also answers on. Optional. |
 
-The install prints the URLs and the login of the demo user at the end.
+The install prints the URLs and the login of the Dex user at the end.
 
 ### The login
 
-Dex is the OIDC issuer of the demo: one Pod, one static user
+Dex is the OIDC issuer of the profile: one Pod, one static user
 `devuser@<domain>`, one client `aiwb`, and its state in memory, so a restart
 of the Pod ends every session. The `aiwb-demo-secrets` package makes the
 password and the client secret. AIWB can log in through any OIDC issuer. The
@@ -117,27 +118,48 @@ that block in the profile.
 
 AIM makes a route for each model on `workloads.<domain>`. The aiwb chart puts
 no access control on these routes, so the aiwb package adds a `SecurityPolicy`
-that asks for a token of the OIDC issuer on each of them. A request without a
-token gets 401. The UI chat calls the model inside the cluster, so it does not
-need the token.
+of Envoy Gateway that asks for an API key on each of them. A request without a
+key or with a wrong key gets 401. The UI chat calls the model inside the
+cluster, so it does not need a key.
 
-Get a token and a curl example:
+The keys are in the Secret `model-api-keys` in the namespace of the models,
+`workbench`. Each entry of the Secret is one client name and its key. Helm and
+Argo CD do not manage this Secret, so an upgrade does not change the keys.
+Until the first key exists, Envoy Gateway refuses each request on the model
+routes.
+
+Make a key for a new client. The script adds an entry to the Secret, and
+makes the Secret if it does not exist. It prints the key and a curl example:
 
 ```bash
-just show-token-demo
+just api-key add alice
 ```
 
-The recipe uses the password grant of Dex for `devuser@<domain>`. The token
-is valid for 7 days, the `expiry.idTokens` value of the `dex` package. Dex
-keeps its signing keys in memory, so a restart of the Dex Pod makes every
-token invalid. Then run `just show-token-demo` again. Envoy reads the new
-keys within one minute.
+Call the model. The client sends the key in the `Authorization` header, as an
+OpenAI client does. Envoy removes the prefix `Bearer ` before it compares the
+key. Use `-k`, because the default certificate is self-signed:
 
-Any user who can log in to Dex can call every model. There are no keys for
-each model, and a token cannot be revoked before it expires. For API keys
-for each model, use the full cluster-forge installation. To turn the check
-off, set `workloadsJwt.enabled: false` in the values of the aiwb package, and
-do that only on a cluster that is not open to the internet.
+```bash
+export API_KEY=<key of alice>
+curl -sk -H "Authorization: Bearer $API_KEY" \
+  https://workloads.<domain>/<namespace>/<workload-id>/v1/models
+curl -sk -H "Authorization: Bearer $API_KEY" -H 'Content-Type: application/json' \
+  https://workloads.<domain>/<namespace>/<workload-id>/v1/chat/completions \
+  -d '{"model":"<model>","messages":[{"role":"user","content":"hi"}]}'
+```
+
+Revoke the key of a client. The script removes the entry from the Secret:
+
+```bash
+just api-key revoke alice
+```
+
+Envoy reads a change of the Secret within some seconds. Each key can call
+each model. For keys for each model, use the full cluster-forge installation.
+
+To use a token of the OIDC issuer in place of the API key, set
+`modelAuth: jwt` in the values of the aiwb package. The value `modelAuth`
+takes `apiKey` (the default) or `jwt`, so only one policy is on a route.
 
 ### How traffic reaches the gateway
 
@@ -150,16 +172,16 @@ do that only on a cluster that is not open to the internet.
 - **Neither works.** Use `--var gatewayServiceType=NodePort` and the port that
   the Service gets.
 
-The Envoy gateway of the `demo` profiles uses port 443 on the node. An ingress
+The Envoy gateway of the `token-factory` profiles uses port 443 on the node. An ingress
 controller of the cluster that already holds port 443, for example Traefik or
 ingress-nginx, collides with it. Disable that ingress controller, or use
 `gatewayServiceType=NodePort`.
 
-### What the demo does not do
+### What the profile does not do
 
-- The API-key page is hidden and its endpoints answer 503. There is no
-  OpenBao and no ai-gateway-discovery. The model routes ask for a Dex token
-  instead, see [Call a model from outside the cluster](#call-a-model-from-outside-the-cluster).
+- The API-key page of AIWB is hidden and its endpoints answer 503. There is
+  no OpenBao and no ai-gateway-discovery. The model routes ask for an Envoy
+  API key instead, see [Call a model from outside the cluster](#call-a-model-from-outside-the-cluster).
 - Datasets, artifacts and models that need S3 answer "storage unavailable".
   There is no S3 in the profile. The `seaweedfs-operator` and `seaweedfs`
   packages are in the profile as comments.
@@ -195,7 +217,7 @@ GitHub. Build it with `just all` (see `installer/README.md`). Copy
 ```bash
 export KUBECONFIG=/path/to/admin.kubeconfig
 token-factory install
-token-factory install demo --var domain=<node-ip>.nip.io \
+token-factory install token-factory --var domain=<node-ip>.nip.io \
   --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node-ip>
 ```
 
@@ -210,7 +232,7 @@ token-factory install demo --var domain=<node-ip>.nip.io \
 
 There is no `upgrade`. An upgrade is an `install` from a newer build.
 
-The installer does not fill in a profile variable. `install demo` without
+The installer does not fill in a profile variable. `install token-factory` without
 `--var domain=` stops with an error. On a cluster that has no load balancer,
 give all three variables as in the example above.
 
@@ -221,7 +243,7 @@ AMD GPU, use the `-cpu` profile.
 Every install writes the profile, the ref, the time and the variables into the
 ConfigMap `install-record` in the namespace `aims-system`. `uninstall`
 reads it. When another recorded profile also contains a package, the package
-stays on the cluster. So `uninstall demo` on a cluster that also has `default`
+stays on the cluster. So `uninstall token-factory` on a cluster that also has `default`
 keeps the base packages.
 
 The installer needs a cluster-admin kubeconfig. `--kubeconfig <path>` gives
@@ -232,7 +254,7 @@ it, and without that option the installer uses `KUBECONFIG`.
 ```bash
 token-factory validate                     # default
 token-factory validate --no-gpu            # default-cpu
-token-factory validate demo --var domain=demo.example.com
+token-factory validate token-factory --var domain=tf.example.com
 ```
 
 `validate` needs the same `--var` values as `install`, so a missing variable
@@ -246,9 +268,9 @@ capability and the packages that give it.
 ## Remove
 
 ```bash
-token-factory uninstall demo               # shows the plan, asks, keeps the CRDs of default
-token-factory uninstall demo --keep-data   # no namespace purge, no CRD delete
-token-factory uninstall --yes              # every recorded profile, no question
+token-factory uninstall token-factory               # shows the plan, asks, keeps the CRDs of default
+token-factory uninstall token-factory --keep-data   # no namespace purge, no CRD delete
+token-factory uninstall --yes                       # every recorded profile, no question
 ```
 
 `uninstall` removes the packages of the profile in reverse install order. It
@@ -295,15 +317,17 @@ Run `install` again with the same profile. The command is idempotent.
 ## Test
 
 ```bash
-just test            # no cluster: the profile rules, the drift of the
-                     # -cpu copies, the removal plan and the probes
-just smoke           # the core serves a model
-just smoke-demo      # the same on a demo cluster
-just smoke-gpu       # a real model on a GPU cluster
-just smoke-ui        # login, API, deploy, chat with a token, 401 without
-just seaweedfs-cycle # add, re-install and purge seaweedfs through the
-                     # test-s3 profile
-just version-drift   # pins agree with root/values.yaml
+just test                 # no cluster: the profile rules, the drift of the
+                          # -cpu copies, the removal plan, the probes and
+                          # the model access policy
+just smoke                # the core serves a model
+just smoke-token-factory  # the same on a token-factory cluster
+just smoke-gpu            # a real model on a GPU cluster
+just smoke-ui             # login, API, deploy, chat with an API key, 401
+                          # without a key and with a wrong key
+just seaweedfs-cycle      # add, re-install and purge seaweedfs through the
+                          # test-s3 profile
+just version-drift        # pins agree with root/values.yaml
 ```
 
 Each test needs a different cluster:
@@ -311,10 +335,10 @@ Each test needs a different cluster:
 - `test` and `version-drift` need no cluster.
 - `smoke` and `seaweedfs-cycle` need a `default-cpu` cluster. The cycle test
   installs `default-cpu` and `test-s3` on top of it. Its aim-engine package
-  takes the `AIMClusterRuntimeConfig`, which the aiwb release owns on a `demo`
+  takes the `AIMClusterRuntimeConfig`, which the aiwb release owns on a `token-factory`
   cluster.
 - `smoke-gpu` needs a `default` cluster.
-- `smoke-demo` and `smoke-ui` need a `demo` cluster.
+- `smoke-token-factory` and `smoke-ui` need a `token-factory` cluster.
 
 `just smoke` takes the variables `NAMESPACE`, `AIM_OBJECT` and
 `PULL_SECRET_JSON`. `AIM_OBJECT` is the path of an AIMService object.
@@ -332,7 +356,7 @@ config JSON before you run it.
 just footprint > /tmp/footprint.md
 NAMESPACES="kyverno cert-manager kserve-system aim-system envoy-gateway-system \
   opentelemetry-operator-system postgres dex aiwb" \
-  just footprint          # the demo namespaces
+  just footprint          # the token-factory namespaces
 NAMESPACES="kyverno cert-manager kserve-system aim-system kube-amd-gpu" \
   just footprint          # the default namespaces
 ```
@@ -367,7 +391,7 @@ a node to get the image size.
 | dex | dex | auth.oidc | gateway.https, secrets.demo |
 | aiwb | aiwb | workbench.ui | auth.oidc, database.postgres, gateway.https, inference.aim, policy.kyverno, telemetry.otel.crds, secrets.demo |
 
-The last nine rows belong to the `demo` profiles. The two `amd-gpu-operator`
+The last nine rows belong to the `token-factory` profiles. The two `amd-gpu-operator`
 rows belong to the GPU profiles only.
 
 Several components ship their CRDs in one chart and objects of those CRDs in
@@ -444,8 +468,8 @@ notes: |
 
 - [Footprint of default-cpu](docs/footprint-default-cpu.md)
 - [Footprint of default](docs/footprint-default.md)
-- [Footprint of demo](docs/footprint-demo.md)
-- [The demo slide](docs/slide-demo.md)
+- [Footprint of the token-factory profile](docs/footprint-demo.md)
+- [The Token Factory slide](docs/slide-demo.md)
 - [The minimal install slide](docs/slide-minimal-install.md)
 - [Architecture decision records](docs/adr/)
 - [Test plan: token-factory on CPU-only nodes](docs/test-plan-cpu-node.md)

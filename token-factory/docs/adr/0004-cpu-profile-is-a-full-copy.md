@@ -5,8 +5,8 @@ date: 2026-09-17
 
 # A `-cpu` profile is a full copy of its GPU twin, held by a test
 
-`default-cpu.yaml` is a copy of `default.yaml`, and `demo-cpu.yaml` is a copy
-of `demo.yaml` with `extends: default-cpu`. A `-cpu` profile is not an
+`default-cpu.yaml` is a copy of `default.yaml`, and `token-factory-cpu.yaml` is a copy
+of `token-factory.yaml` with `extends: default-cpu`. A `-cpu` profile is not an
 `extends` child of its GPU twin, and there is no subtraction mechanism in the
 profile format.
 
@@ -20,7 +20,7 @@ The two files differ in exactly three things:
    the GPU operator.
 
 `profiles_test.go` reads the four files from `token-factory/profiles` and fails when
-the pairs differ in anything else. The same test holds `demo` to the
+the pairs differ in anything else. The same test holds `token-factory` to the
 `aim-engine` values of `default` plus the keys that the aiwb chart makes
 unnecessary, because `extends` replaces a package entry as a whole and a
 restated entry can drift too.

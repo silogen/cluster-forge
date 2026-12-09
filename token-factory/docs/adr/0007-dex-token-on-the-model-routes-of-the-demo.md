@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0009
 date: 2026-09-28
 ---
 
