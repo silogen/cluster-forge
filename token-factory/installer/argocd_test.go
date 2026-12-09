@@ -193,7 +193,7 @@ func TestTheRootChartMakesOneChildForEachPackage(t *testing.T) {
 }
 
 func TestOnlyInstallsOnePackageOfTheProfile(t *testing.T) {
-	p := &profile{Name: "demo", Packages: []profilePackage{{Name: "postgres"}, {Name: "aiwb-demo-secrets"}}}
+	p := &profile{Name: "token-factory", Packages: []profilePackage{{Name: "postgres"}, {Name: "aiwb-demo-secrets"}}}
 	got, err := packagesToInstall(p, "aiwb-demo-secrets")
 	if err != nil || len(got) != 1 || got[0].Name != "aiwb-demo-secrets" {
 		t.Errorf("got %v, %v", got, err)

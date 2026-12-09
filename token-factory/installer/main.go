@@ -190,7 +190,7 @@ func usage(w *os.File) {
   token-factory version
 
 argocd prints one parent Argo CD Application of the profile. It leaves out
-aiwb-demo-secrets: install it first with install --only aiwb-demo-secrets.
+aiwb-demo-secrets and seaweedfs: install them with install --only <package>.
 
 A blank profile name is default, the profile on AMD Instinct GPUs. For
 uninstall a blank name is every recorded profile. An uninstall shows what
