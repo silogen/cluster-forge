@@ -125,8 +125,9 @@ cluster, so it does not need a key.
 The keys are in the Secret `model-api-keys` in the namespace of the models,
 `workbench`. Each entry of the Secret is one client name and its key. Helm and
 Argo CD do not manage this Secret, so an upgrade does not change the keys.
-Until the first key exists, Envoy Gateway refuses each request on the model
-routes.
+The Secret does not exist until the first `add`. Until then, Envoy Gateway
+refuses each model call, probably with HTTP 500 and not 401 (not verified).
+The policy covers the model routes in the namespace `workbench` only.
 
 Make a key for a new client. The script adds an entry to the Secret, and
 makes the Secret if it does not exist. It prints the key and a curl example:

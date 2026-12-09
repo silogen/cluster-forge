@@ -5,7 +5,9 @@
 {{- $chart := index .Values "aiwb-chart" }}
 # The aiwb chart puts no access control on the model routes of
 # workloads.<domain>. This policy asks for an API key on every route that
-# aim-engine makes. Each entry of the Secret is one client name and its key.
+# aim-engine makes in the namespace of the policy. A targetSelector without
+# namespaces selects only that namespace, the same limit as workloads-jwt.
+# Each entry of the Secret is one client name and its key.
 # scripts/api-key.sh makes the Secret and its entries, Helm does not. When the
 # Secret does not exist, Envoy Gateway refuses each request on these routes.
 apiVersion: gateway.envoyproxy.io/v1alpha1
