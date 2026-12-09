@@ -38,6 +38,13 @@ type options struct {
 	keepData   bool
 	smokeTest  bool
 	yes        bool
+	only       string
+
+	// The options of argocd.
+	repoURL         string
+	revision        string
+	argocdNamespace string
+	project         string
 }
 
 func main() {
@@ -63,7 +70,7 @@ func run(ctx context.Context, args []string) error {
 
 	// A blank name is the default profile, and --no-gpu names its CPU twin.
 	// Both rules apply here, so that install and validate agree on the name.
-	if command == "install" || command == "validate" {
+	if command == "install" || command == "validate" || command == "argocd" {
 		if target == "" {
 			target = "default"
 		}
@@ -82,6 +89,8 @@ func run(ctx context.Context, args []string) error {
 		return cmdUninstall(ctx, target, opts)
 	case "validate":
 		return cmdValidate(ctx, target, opts)
+	case "argocd":
+		return cmdArgocd(target, opts)
 	case "status":
 		return cmdStatus(ctx, opts)
 	case "list":
@@ -99,7 +108,7 @@ func run(ctx context.Context, args []string) error {
 }
 
 func parseArgs(args []string) (string, options, error) {
-	opts := options{vars: map[string]string{}}
+	opts := options{vars: map[string]string{}, argocdNamespace: "argocd", project: "default"}
 	target := ""
 	for i := 0; i < len(args); i++ {
 		needsValue := func() (string, error) {
@@ -124,6 +133,16 @@ func parseArgs(args []string) (string, options, error) {
 				}
 				opts.vars[name] = value
 			}
+		case "--only":
+			opts.only, err = needsValue()
+		case "--repo-url":
+			opts.repoURL, err = needsValue()
+		case "--revision":
+			opts.revision, err = needsValue()
+		case "--argocd-namespace":
+			opts.argocdNamespace, err = needsValue()
+		case "--project":
+			opts.project, err = needsValue()
 		case "--no-gpu":
 			opts.noGPU = true
 		case "--keep-data":
@@ -155,11 +174,17 @@ func usage(w *os.File) {
 	fmt.Fprint(w, `Usage:
   token-factory install   [<profile>] [--var name=value]... [--kubeconfig <path>]
                           [--pull-secret <docker-config.json>] [--no-gpu] [--smoke-test]
+                          [--only <package>]
   token-factory uninstall [<profile>] [--keep-data] [--yes] [--kubeconfig <path>]
   token-factory status    [--kubeconfig <path>]
   token-factory list
   token-factory validate  [<profile>] [--var name=value]... [--kubeconfig <path>]
+  token-factory argocd    [<profile>] [--var name=value]... --repo-url <git-url>
+                          --revision <ref> [--argocd-namespace argocd] [--project default]
   token-factory version
+
+argocd prints one parent Argo CD Application of the profile. It leaves out
+aiwb-demo-secrets: install it first with install --only aiwb-demo-secrets.
 
 A blank profile name is default, the profile on AMD Instinct GPUs. For
 uninstall a blank name is every recorded profile. An uninstall shows what
@@ -169,15 +194,22 @@ Options:
   --var name=value     Fill a variable that the profile declares. Repeat it
                        for every variable. There is no auto-fill.
   --kubeconfig <path>  Use this kubeconfig. Without it, the binary uses
-                       KUBECONFIG. Every command but list takes it.
+                       KUBECONFIG. list and argocd do not use it.
   --pull-secret <file> A docker config json. The binary makes the Secret
                        aim-pull in the namespace aim-system from it. The
                        images are public; a secret only lifts the Docker Hub
                        rate limit.
-  --no-gpu             Add -cpu to the profile name: install and validate
-                       then use the profile with no AMD GPU operator. A
-                       cluster with no GPU needs it.
+  --no-gpu             Add -cpu to the profile name: install, validate
+                       and argocd then use the profile with no AMD GPU
+                       operator. A cluster with no GPU needs it.
   --smoke-test         Run the smoke test of the profile after the install.
+  --only <package>     Install one package of the profile and no other. The
+                       capability check still covers the whole profile.
+  --repo-url <url>     The git repository of cluster-forge that Argo CD reads.
+  --revision <ref>     The tag, branch or commit of that repository.
+  --argocd-namespace <name>
+                       The namespace of the Applications. Default argocd.
+  --project <name>     The Argo CD AppProject. Default default.
   --keep-data          Do not purge the namespaces and do not delete the CRDs
                        of the profile. Helm still deletes what a release
                        holds: the namespaces workbench, postgres and dex with
@@ -328,6 +360,10 @@ func cmdInstall(ctx context.Context, name string, opts options) error {
 	if err != nil {
 		return err
 	}
+	packages, err := packagesToInstall(p, opts.only)
+	if err != nil {
+		return err
+	}
 	if err := refuseOverlappingProfile(ctx, c, p); err != nil {
 		return err
 	}
@@ -339,7 +375,7 @@ func cmdInstall(ctx context.Context, name string, opts options) error {
 	}
 
 	var installed []string
-	for _, entry := range p.Packages {
+	for _, entry := range packages {
 		meta, err := loadPackageMeta(entry.Name)
 		if err != nil {
 			return err
@@ -358,11 +394,22 @@ func cmdInstall(ctx context.Context, name string, opts options) error {
 		installed = append(installed, meta.Name)
 	}
 
-	if err := writeRecord(ctx, c, p.Name, newEntry(version, opts.vars, installed)); err != nil {
+	entry := newEntry(version, opts.vars, installed)
+	if opts.only != "" {
+		// One package must not shrink the record of an earlier install, or
+		// uninstall would leave the other packages on the cluster.
+		record, err := readRecord(ctx, c)
+		if err != nil {
+			return err
+		}
+		entry.Packages = withPackage(record[p.Name].Packages, opts.only)
+		entry.Partial = record[p.Name].Partial
+	}
+	if err := writeRecord(ctx, c, p.Name, entry); err != nil {
 		return err
 	}
 	infof("install record written for profile %s", p.Name)
-	if p.Notes != "" {
+	if p.Notes != "" && opts.only == "" {
 		fmt.Printf("\n%s\n", p.Notes)
 	}
 	infof("install finished")
@@ -371,6 +418,28 @@ func cmdInstall(ctx context.Context, name string, opts options) error {
 		return smokeTest(ctx, c, p.Name)
 	}
 	return nil
+}
+
+// packagesToInstall gives the packages of the profile, or the one package that
+// only names.
+func packagesToInstall(p *profile, only string) ([]profilePackage, error) {
+	if only == "" {
+		return p.Packages, nil
+	}
+	for _, entry := range p.Packages {
+		if entry.Name == only {
+			return []profilePackage{entry}, nil
+		}
+	}
+	return nil, fmt.Errorf("profile %s has no package %s", p.Name, only)
+}
+
+// withPackage gives the list with pkg at the end, unless the list holds it.
+func withPackage(list []string, pkg string) []string {
+	if contains(list, pkg) {
+		return list
+	}
+	return append(append([]string(nil), list...), pkg)
 }
 
 func cmdUninstall(ctx context.Context, name string, opts options) error {

@@ -1,0 +1,12 @@
+# `token-factory argocd <profile>` writes these values into the parent
+# Application. Do not edit them here.
+
+# The git repository of cluster-forge and its tag, branch or commit.
+repoURL: ""
+revision: ""
+# The Argo CD AppProject and the namespace of the child Applications.
+project: default
+argocdNamespace: argocd
+# The resolved profile, in install order. Each entry has name, namespace,
+# syncWave and the merged values of the package.
+packages: []
