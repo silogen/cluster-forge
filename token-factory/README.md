@@ -145,6 +145,13 @@ only `--kubeconfig` and `KUBECONFIG`, so set one of them. To run the
 installer on another machine, copy `~/.kube/config` from the node. Its server
 address is the node address.
 
+On a cloud VM behind NAT, for example on OCI, the node interface has only the
+private address, and the packets arrive at that address. Give the private
+address as `gatewayExternalIP`, and use the public address in a `nip.io`
+domain. A company TLS proxy, for example Zscaler, can refuse the self-signed
+certificate. To test from behind such a proxy, set `CERT_OPTION: existing`
+with a trusted certificate, or call from a client outside the proxy.
+
 With `token-factory install`, the package `selfsigned-tls` makes no
 certificate when a `cluster-tls` Secret that it did not issue already exists.
 Thus the certificate of cluster-bloom stays. With the Argo CD output, take the
