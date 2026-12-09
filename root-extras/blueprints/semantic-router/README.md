@@ -1,7 +1,8 @@
-# Blueprint: vLLM Semantic Router
+# Extras blueprint: vLLM Semantic Router
 
 [semantic-router](https://github.com/vllm-project/semantic-router) chooses a
-backend model for each request. This blueprint deploys the router, the
+backend model for each request. This extras blueprint, installed through
+cluster-forge `extraApps`, deploys the router, the
 dashboard, and the Envoy gateway wiring. Envoy calls the router as an external
 processor. The router returns a model name. Envoy sends the request to that
 model's backend.

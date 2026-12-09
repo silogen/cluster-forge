@@ -263,14 +263,16 @@ well-known one:
 (inline `helm.values`, separate values file, added static manifests) with
 placeholder values pointing at a fake repo. Shows the shape; deploys nothing.
 
-**`root-extras/blueprints/<name>/`** — real, tested config for a named upstream
-component. Each blueprint ships an `extraApps.yaml` envelope, a `values.yaml`,
+**`root-extras/blueprints/<name>/`** — extras blueprints: real, tested config
+for a named upstream component, deployed through `extraApps`. They are not
+Solution Blueprints, the `aimsb-*` Helm charts in the
+[blueprints repo](https://github.com/silogen/blueprints). Each extras blueprint ships an `extraApps.yaml` envelope, a `values.yaml`,
 a README, and, where the upstream chart lacks resources the cluster needs, a
 chart for them. The envelope reads all of it from this repo at the cluster's
 `clusterForge.targetRevision`, so the overlay needs only the `extraApps` entry.
 Overrides go in an optional values file in the overlay.
 
-| Blueprint | What it deploys |
+| Extras blueprint | What it deploys |
 |---|---|
 | [`semantic-router`](../root-extras/blueprints/semantic-router/README.md) | vLLM Semantic Router + dashboard; Envoy external processor selects a model for each request |
 
