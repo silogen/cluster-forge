@@ -1,17 +1,22 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"strings"
 
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/client-go/dynamic"
 	"sigs.k8s.io/yaml"
 )
 
 // helmOnly holds the packages that the argocd output leaves out. The package
 // aiwb-demo-secrets reads its passwords back with the Helm function lookup,
 // which gives nothing under Argo CD, so each sync would make new passwords.
-// `install <profile> --only <package>` installs it as a Helm release.
-var helmOnly = map[string]bool{"aiwb-demo-secrets": true}
+// seaweedfs does the same for its S3 keys. `install <profile> --only
+// <package>` installs such a package as a Helm release.
+var helmOnly = map[string]bool{"aiwb-demo-secrets": true, "seaweedfs": true}
 
 // argocdRootPath is the chart in git that makes one child Application for
 // each package of the parent.
@@ -99,4 +104,43 @@ func argocdParent(p *profile, opts options) ([]byte, error) {
 		},
 	}
 	return yaml.Marshal(parent)
+}
+
+var argocdApplications = gvr("argoproj.io", "v1alpha1", "applications")
+
+// tokenFactoryApplications names the Argo CD Applications, in all namespaces,
+// that install a part of token-factory. A cluster with no Application CRD
+// has none.
+func tokenFactoryApplications(ctx context.Context, client dynamic.Interface) ([]string, error) {
+	list, err := client.Resource(argocdApplications).List(ctx, listAll)
+	if isNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot list the Argo CD Applications: %w", err)
+	}
+	var names []string
+	for _, app := range list.Items {
+		path, _, _ := unstructured.NestedString(app.Object, "spec", "source", "path")
+		if strings.HasPrefix(path, "token-factory/") {
+			names = append(names, app.GetNamespace()+"/"+app.GetName())
+		}
+	}
+	return names, nil
+}
+
+// refuseArgocdInstall stops an uninstall on a cluster that Argo CD installed.
+// The Helm release of aiwb-demo-secrets owns the namespaces dex and postgres,
+// so its removal deletes the objects that Argo CD put in them, the PostgreSQL
+// volume too.
+func refuseArgocdInstall(ctx context.Context, client dynamic.Interface) error {
+	apps, err := tokenFactoryApplications(ctx, client)
+	if err != nil || len(apps) == 0 {
+		return err
+	}
+	return fmt.Errorf("Argo CD Applications install token-factory packages on this cluster: %s\n"+
+		"  uninstall would delete namespaces with the objects that Argo CD put in them\n"+
+		"  delete these Applications first with kubectl delete or argocd app delete --cascade=false,\n"+
+		"  which keep their objects, or remove the packages by hand",
+		strings.Join(apps, " "))
 }

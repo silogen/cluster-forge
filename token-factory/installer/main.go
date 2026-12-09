@@ -82,6 +82,10 @@ func run(ctx context.Context, args []string) error {
 		}
 	}
 
+	if opts.only != "" && command != "install" {
+		return fmt.Errorf("--only works with install only")
+	}
+
 	switch command {
 	case "install":
 		return cmdInstall(ctx, target, opts)
@@ -134,7 +138,9 @@ func parseArgs(args []string) (string, options, error) {
 				opts.vars[name] = value
 			}
 		case "--only":
-			opts.only, err = needsValue()
+			if opts.only, err = needsValue(); err == nil && opts.only == "" {
+				err = fmt.Errorf("--only needs a package name")
+			}
 		case "--repo-url":
 			opts.repoURL, err = needsValue()
 		case "--revision":
@@ -449,6 +455,9 @@ func cmdUninstall(ctx context.Context, name string, opts options) error {
 	}
 	c, err := connect(opts.kubeconfig)
 	if err != nil {
+		return err
+	}
+	if err := refuseArgocdInstall(ctx, c.dynamic); err != nil {
 		return err
 	}
 

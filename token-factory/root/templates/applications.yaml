@@ -23,6 +23,20 @@ spec:
       valuesObject:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+  # Fields that a controller or a chart changes on each sync. The Kyverno
+  # entry is the one of kyverno-policies-storage-local-path in root/values.yaml.
+  # The aiwb chart makes the project-id label of its Namespace with lookup or
+  # uuidv4, so each render under Argo CD gives a new value.
+  ignoreDifferences:
+    - group: kyverno.io
+      kind: ClusterPolicy
+      jqPathExpressions:
+        - .spec.rules[].skipBackgroundRequests
+        - .spec.rules[].validate.allowExistingViolations
+    - kind: Namespace
+      name: workbench
+      jsonPointers:
+        - /metadata/labels/airm.silogen.ai~1project-id
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .namespace }}
@@ -45,4 +59,5 @@ spec:
       # when it is absent, and does not change a namespace that exists.
       - CreateNamespace=true
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
 {{- end }}
