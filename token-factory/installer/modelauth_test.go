@@ -93,8 +93,9 @@ func TestModelAuthJwtGivesOnlyTheTokenPolicy(t *testing.T) {
 }
 
 func TestAnUnknownModelAuthStops(t *testing.T) {
-	if _, err := renderSecurityPolicies(t, "none"); err == nil {
-		t.Fatal("modelAuth none rendered, want a failure")
+	_, err := renderSecurityPolicies(t, "none")
+	if err == nil || !strings.Contains(err.Error(), "modelAuth must be") {
+		t.Fatalf("modelAuth none gave the error %v, want the modelAuth failure", err)
 	}
 }
 
