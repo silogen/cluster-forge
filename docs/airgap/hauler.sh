@@ -10,7 +10,7 @@
 #   ./hauler.sh none-model-images
 #   ./hauler.sh none-model-images amdenterpriseai/aim-qwen-qwen3-32b:0.13.0
 #   ./hauler.sh none-model-images --skip-transfer -- amdenterpriseai/aim-google-gemma-3-1b-it:0.12.0
-#   ./hauler.sh --profile demo --branch EAI-8560-byok none-model-images --skip-transfer
+#   ./hauler.sh --profile demo --branch <branch> none-model-images --skip-transfer
 set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"

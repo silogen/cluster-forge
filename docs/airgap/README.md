@@ -210,7 +210,7 @@ branch that is not `main`, pass `--branch`. To pack a Token Factory profile
 OpenShift stack, pass `--profile` as well:
 
 ```bash
-./hauler.sh --profile demo --branch EAI-8560-byok none-model-images --skip-transfer
+./hauler.sh --profile demo --branch <branch> none-model-images --skip-transfer
 ```
 
 The store and the two archives live under `docs/airgap/haul/` and are
