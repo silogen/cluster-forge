@@ -122,6 +122,11 @@ gateway, as below.
 Prerequisites that stay with you:
 
 - An Ubuntu version that cluster-bloom supports, and root access.
+- On Ubuntu 26.04, no kernel upgrade before the install. With kernel
+  7.0.0-1017-oracle, AppArmor refuses signals between the processes of a
+  container, and postgres hangs at start. The kernel 7.0.0-1009-oracle of the
+  OCI image works. containerd v2.3.8 corrects its AppArmor profile, and on
+  2026-12-09 no RKE2 release had that version.
 - 100 GB or more for `/var/lib/rancher`. cluster-bloom stops below 100 GB and
   recommends 500 GB.
 - A DNS name for `*.<domain>` that points to the node, or a `nip.io` name.
