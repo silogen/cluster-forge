@@ -518,11 +518,14 @@ The children have these settings:
 - `CreateNamespace=true` with no `managedNamespaceMetadata`. Argo CD then
   makes the namespace only when it does not exist, and it does not change a
   namespace that exists.
-- `ignoreDifferences` with `RespectIgnoreDifferences=true` for two fields
+- `ignoreDifferences` with `RespectIgnoreDifferences=true` for three fields
   that change after each sync: the rule fields that Kyverno adds to a
-  `ClusterPolicy`, and the label `airm.silogen.ai/project-id` of the
-  namespace `workbench`. The aiwb chart gives that label a random value when
-  it renders under Argo CD, so the first sync sets it and no sync changes it.
+  `ClusterPolicy`, the label `airm.silogen.ai/project-id` of the
+  namespace `workbench`, and the `volumeClaimTemplates` of a StatefulSet. The
+  aiwb chart gives that label a random value when it renders under Argo CD,
+  so the first sync sets it and no sync changes it. The API server adds
+  default fields and a status to each volume claim template, and Argo CD
+  then shows the StatefulSet as OutOfSync.
 - The Helm release name is the package name, so the objects get the names
   that `install` gives them. The Application name is
   `token-factory-<package>`.

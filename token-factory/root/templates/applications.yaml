@@ -26,7 +26,9 @@ spec:
   # Fields that a controller or a chart changes on each sync. The Kyverno
   # entry is the one of kyverno-policies-storage-local-path in root/values.yaml.
   # The aiwb chart makes the project-id label of its Namespace with lookup or
-  # uuidv4, so each render under Argo CD gives a new value.
+  # uuidv4, so each render under Argo CD gives a new value. The API server adds
+  # apiVersion, kind, volumeMode and status to the volumeClaimTemplates of a
+  # StatefulSet; the openbao entry of root/values.yaml ignores them too.
   ignoreDifferences:
     - group: kyverno.io
       kind: ClusterPolicy
@@ -37,6 +39,10 @@ spec:
       name: workbench
       jsonPointers:
         - /metadata/labels/airm.silogen.ai~1project-id
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/volumeClaimTemplates
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .namespace }}
