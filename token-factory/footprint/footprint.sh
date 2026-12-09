@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints a markdown footprint report for the installed Spur profile.
+# Prints a markdown footprint report for the installed token-factory profile.
 # Usage: footprint.sh [label]
 set -euo pipefail
 

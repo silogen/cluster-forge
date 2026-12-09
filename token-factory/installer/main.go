@@ -1,8 +1,6 @@
-// spur-aims installs an AMD Enterprise AI profile on the Kubernetes cluster
-// that Spur manages. Spur runs it as `spur aims ...` when it is on PATH;
-// it also works when it is called directly. Every chart it installs is inside
-// the binary, so it needs no helm, kubectl, yq, jq or git, and no network access
-// to GitHub.
+// token-factory installs an AMD Enterprise AI profile on a Kubernetes
+// cluster. Every chart it installs is inside the binary, so it needs no helm,
+// kubectl, yq, jq or git, and no network access to GitHub.
 package main
 
 import (
@@ -28,7 +26,7 @@ const (
 )
 
 // version is the cluster-forge ref the binary was built from. The build
-// recipe of spur/justfile sets it.
+// recipe of token-factory/justfile sets it.
 var version = "dev"
 
 type options struct {
@@ -88,7 +86,7 @@ func run(ctx context.Context, args []string) error {
 	case "list":
 		return cmdList()
 	case "version":
-		fmt.Printf("spur-aims %s\n", version)
+		fmt.Printf("token-factory %s\n", version)
 		return nil
 	case "help", "-h", "--help":
 		usage(os.Stdout)
@@ -154,13 +152,13 @@ func parseArgs(args []string) (string, options, error) {
 
 func usage(w *os.File) {
 	fmt.Fprint(w, `Usage:
-  spur aims install   [<profile>] [--var name=value]... [--kubeconfig <path>]
-                           [--pull-secret <docker-config.json>] [--no-gpu] [--smoke-test]
-  spur aims uninstall [<profile>] [--keep-data] [--yes] [--kubeconfig <path>]
-  spur aims status    [--kubeconfig <path>]
-  spur aims list
-  spur aims validate  [<profile>] [--var name=value]... [--kubeconfig <path>]
-  spur aims version
+  token-factory install   [<profile>] [--var name=value]... [--kubeconfig <path>]
+                          [--pull-secret <docker-config.json>] [--no-gpu] [--smoke-test]
+  token-factory uninstall [<profile>] [--keep-data] [--yes] [--kubeconfig <path>]
+  token-factory status    [--kubeconfig <path>]
+  token-factory list
+  token-factory validate  [<profile>] [--var name=value]... [--kubeconfig <path>]
+  token-factory version
 
 A blank profile name is default, the profile on AMD Instinct GPUs. For
 uninstall a blank name is every recorded profile. An uninstall shows what
@@ -169,10 +167,8 @@ goes and asks before it removes anything.
 Options:
   --var name=value     Fill a variable that the profile declares. Repeat it
                        for every variable. There is no auto-fill.
-  --kubeconfig <path>  Use this kubeconfig instead of asking Spur for one.
-                       Every command but list takes it.
-                       Without it the binary asks Spur, then Spur under sudo,
-                       then a local k0s.
+  --kubeconfig <path>  Use this kubeconfig. Without it, the binary uses
+                       KUBECONFIG. Every command but list takes it.
   --pull-secret <file> A docker config json. The binary makes the Secret
                        aim-pull in the namespace aim-system from it. The
                        images are public; a secret only lifts the Docker Hub
@@ -191,8 +187,6 @@ from a newer binary; there is no upgrade command and no --ref.
 Environment:
   KUBECONFIG           Used when --kubeconfig is not given.
   PULL_SECRET_JSON     Same content as --pull-secret, as a string.
-  SPUR_BIN             The spur binary to ask for a kubeconfig and for the
-                       node GRES. Spur sets it for a plugin.
 `)
 }
 
@@ -250,12 +244,10 @@ func cmdValidate(ctx context.Context, name string, opts options) error {
 	if err != nil {
 		return err
 	}
-	defer c.close()
 	p, err := loadProfile(name, opts.vars)
 	if err != nil {
 		return err
 	}
-	warnAboutGPUs(p.Name)
 	return validateProfile(p, c.probe(ctx))
 }
 
@@ -269,41 +261,6 @@ func (c *cluster) probe(ctx context.Context) func(capability string) bool {
 func (c *cluster) installed(pkg string) bool {
 	meta, err := loadPackageMeta(pkg)
 	return err == nil && isInstalled(c, meta.Name, meta.Namespace)
-}
-
-// warnAboutGPUs tells the operator when the profile name and the GPUs that
-// Spur reports do not go together. It never changes the name and never stops
-// the command: the operator can know more than the scan, for example a node
-// that Spur has not registered yet.
-func warnAboutGPUs(name string) {
-	nodes, err := gpuNodes()
-	if err != nil {
-		infof("no GPU check: %v", err)
-		return
-	}
-	cpuProfile := strings.HasSuffix(name, "-cpu")
-	var instinct []string
-	for _, n := range nodes {
-		switch classifyGPU(n.Type) {
-		case gpuInstinct:
-			instinct = append(instinct, n.Node)
-		case gpuOtherAMD:
-			infof("warning: node %s has the GPU %s, which is not an AMD Instinct GPU.\n"+
-				"  The GPU profile supports Instinct only; the -cpu profile is the supported choice on this node.\n"+
-				"  The node-feature-discovery rule of the GPU operator labels this node as an AMD GPU node too,\n"+
-				"  so on the GPU profile the Instinct detector schedules onto it, and what it reports there is untested.",
-				n.Node, n.Type)
-		}
-	}
-	switch {
-	case cpuProfile && len(instinct) > 0:
-		infof("warning: profile %s does not use the AMD Instinct GPUs of nodes %s",
-			name, strings.Join(instinct, ","))
-	case !cpuProfile && len(nodes) == 0:
-		infof("warning: Spur reports no GPU on this cluster, and profile %s installs the AMD GPU operator\n"+
-			"  and the GPU detector. A cluster with no GPU needs --no-gpu, which selects profile %s-cpu.",
-			name, name)
-	}
 }
 
 // validateProfile holds every `requires` of a package to an earlier package of
@@ -361,13 +318,11 @@ func cmdInstall(ctx context.Context, name string, opts options) error {
 	if err != nil {
 		return err
 	}
-	defer c.close()
 
 	p, err := loadProfile(name, opts.vars)
 	if err != nil {
 		return err
 	}
-	warnAboutGPUs(p.Name)
 	if err := refuseOverlappingProfile(ctx, c, p); err != nil {
 		return err
 	}
@@ -422,7 +377,6 @@ func cmdUninstall(ctx context.Context, name string, opts options) error {
 	if err != nil {
 		return err
 	}
-	defer c.close()
 
 	record, err := readRecord(ctx, c)
 	if err != nil {
@@ -788,7 +742,6 @@ func cmdStatus(ctx context.Context, opts options) error {
 	if err != nil {
 		return err
 	}
-	defer c.close()
 
 	record, err := readRecord(ctx, c)
 	if err != nil {

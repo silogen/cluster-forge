@@ -64,5 +64,5 @@ node_modules/
 # tasks.json
 # tasks/ 
 
-# Spur package chart dependencies are built, not committed
-spur/packages/*/charts/
+# Token Factory package chart dependencies are built, not committed
+token-factory/packages/*/charts/

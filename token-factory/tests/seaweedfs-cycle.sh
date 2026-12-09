@@ -2,26 +2,26 @@
 # Installs the optional seaweedfs packages on top of default-cpu with the
 # test-s3 profile, re-runs the install, then removes test-s3 with the data and
 # proves that nothing of seaweedfs stays and that the base still works.
-# Needs a cluster, helm and kubectl, and the spur-aims binary.
+# Needs a cluster, helm and kubectl, and the token-factory binary.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SPUR_DIR="$HERE/.."
-SPUR_AIMS="${SPUR_AIMS:-$SPUR_DIR/spur-aims/spur-aims}"
+TF_DIR="$HERE/.."
+TOKEN_FACTORY_BIN="${TOKEN_FACTORY_BIN:-$TF_DIR/installer/token-factory}"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "ok: $*"; }
 
-[ -x "$SPUR_AIMS" ] || fail "no binary at $SPUR_AIMS, run just $SPUR_DIR/all"
+[ -x "$TOKEN_FACTORY_BIN" ] || fail "no binary at $TOKEN_FACTORY_BIN, run just $TF_DIR/all"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 echo "== 1. install default-cpu, then the seaweedfs packages on top of it"
-"$SPUR_AIMS" install default-cpu
-"$SPUR_AIMS" install test-s3
+"$TOKEN_FACTORY_BIN" install default-cpu
+"$TOKEN_FACTORY_BIN" install test-s3
 
 echo "== 2. seaweedfs is up"
-bash -c "$(yq -r '.["storage.s3"].probe' "$SPUR_DIR/capabilities.yaml")" \
+bash -c "$(yq -r '.["storage.s3"].probe' "$TF_DIR/capabilities.yaml")" \
   || fail "the storage.s3 probe failed"
 kubectl wait --for=condition=Ready pod --all --namespace seaweedfs-instance --timeout=10m >/dev/null \
   || fail "seaweedfs pods are not ready"
@@ -37,13 +37,13 @@ release_state() {
   done
 }
 release_state > "$tmp/before.txt"
-"$SPUR_AIMS" install test-s3
+"$TOKEN_FACTORY_BIN" install test-s3
 release_state > "$tmp/after.txt"
 diff "$tmp/before.txt" "$tmp/after.txt" || fail "the rendered manifests changed on the second install"
 ok "no change on the second install"
 
 echo "== 4. remove test-s3 with the data"
-"$SPUR_AIMS" uninstall test-s3 --yes
+"$TOKEN_FACTORY_BIN" uninstall test-s3 --yes
 
 echo "== 5. nothing of seaweedfs stays"
 helm status seaweedfs --namespace seaweedfs-instance >/dev/null 2>&1 \

@@ -1,17 +1,18 @@
-# Recipes for the Spur path. Every recipe runs in the spur directory.
+# Recipes of the token-factory installer. Every recipe runs in the
+# token-factory directory.
 set positional-arguments
 
 ref := `git rev-parse --abbrev-ref HEAD 2>/dev/null || echo dev`
-bin := "spur-aims/spur-aims"
-assets := "spur-aims/assets"
+bin := "installer/token-factory"
+assets := "installer/assets"
 
 [private]
 default:
     @just --list
 
-# The file:// dependencies of a package point at spur/../sources, so the
+# The file:// dependencies of a package point at ../sources, so the
 # archives are built in place and copied after.
-[doc("Copy the charts, profiles and probes into spur-aims/assets. Needs helm and the network.")]
+[doc("Copy the charts, profiles and probes into installer/assets. Needs helm and the network.")]
 assets:
     for dir in packages/*/; do helm dependency build "$dir" >/dev/null || exit 1; done
     rm -rf {{ assets }}
@@ -23,16 +24,16 @@ assets:
     find {{ assets }}/packages -name 'tmpcharts*' -prune -exec rm -rf {} +
     touch {{ assets }}/.gitkeep
 
-# Build the spur-aims binary from the assets. Needs no helm and no network.
+# Build the token-factory binary from the assets. Needs no helm and no network.
 build ref=ref:
-    cd spur-aims && go build ${GOFLAGS:-} -ldflags "-X main.version={{ ref }}" -o spur-aims .
+    cd installer && go build ${GOFLAGS:-} -ldflags "-X main.version={{ ref }}" -o token-factory .
 
 # Make the assets, then build the binary.
 all ref=ref: assets (build ref)
 
 # Run the Go tests. Needs no cluster.
 test: assets
-    cd spur-aims && go test ./...
+    cd installer && go test ./...
 
 # Remove the assets and the binary. The cluster is not touched.
 clean:
@@ -41,11 +42,6 @@ clean:
 # Install a profile on the cluster of KUBECONFIG, for example: just install demo --no-gpu --var domain=x
 install *args:
     {{ bin }} install "$@"
-
-# Copy the binary to a Spur node and install it on PATH, for example: just node-install ubuntu@10.0.0.10
-node-install node:
-    scp {{ bin }} {{ node }}:
-    ssh {{ node }} 'sudo install -m 755 spur-aims /usr/local/bin/spur-aims'
 
 # The core serves a model. Set NAMESPACE, AIM_OBJECT or PULL_SECRET_JSON to change the test.
 smoke:

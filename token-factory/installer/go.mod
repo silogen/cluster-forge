@@ -1,4 +1,4 @@
-module github.com/silogen/cluster-forge/spur/spur-aims
+module github.com/silogen/cluster-forge/token-factory/installer
 
 go 1.26.2
 
