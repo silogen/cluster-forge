@@ -97,6 +97,59 @@ just install --no-gpu   # default-cpu
 `just install` runs `installer/token-factory install`. See
 [The installer](#the-installer) for every command.
 
+## Install on empty nodes
+
+Token Factory does not need cluster-bloom. On nodes with no Kubernetes,
+cluster-bloom is the reference tool that makes the cluster.
+[examples/bloom.yaml](examples/bloom.yaml) is the cluster-bloom configuration
+for one GPU node. It sets `CLUSTERFORGE_RELEASE: none`, so cluster-bloom
+installs no Argo CD, no Gitea, no OpenBao and no cluster-forge root app.
+
+cluster-bloom with this file gives:
+
+- The amdgpu DKMS driver and AMD-SMI on the host.
+- RKE2 with Cilium, with no ingress controller, so port 443 is free.
+- The default StorageClass `default` from local-path-provisioner. The volumes
+  go to `/opt/local-path-provisioner`, or to the disks in `CLUSTER_DISKS`.
+- The Secret `cluster-tls` in `envoy-gateway-system`, with a self-signed
+  certificate for `*.<DOMAIN>`, or with your certificate when you set
+  `CERT_OPTION: existing`, `TLS_CERT` and `TLS_KEY`.
+
+It does not give a load balancer. cluster-bloom writes a MetalLB address pool,
+but MetalLB itself comes with cluster-forge. Thus give the node address to the
+gateway, as below.
+
+Prerequisites that stay with you:
+
+- An Ubuntu version that cluster-bloom supports, and root access.
+- 100 GB or more for `/var/lib/rancher`. cluster-bloom stops below 100 GB and
+  recommends 500 GB.
+- A DNS name for `*.<domain>` that points to the node, or a `nip.io` name.
+- Pull access to the image registries.
+- The `bloom` binary of a cluster-bloom release and the `token-factory`
+  binary, see [The installer](#the-installer).
+
+Set `DOMAIN` in a copy of `examples/bloom.yaml`, then run on the node:
+
+```bash
+sudo bloom cli bloom.yaml
+export KUBECONFIG=$HOME/.kube/config
+token-factory install token-factory --var domain=<domain> \
+  --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node-ip>
+```
+
+Use the same name for `DOMAIN` and `domain`. cluster-bloom writes the admin
+kubeconfig of RKE2 to `/etc/rancher/rke2/rke2.yaml`, and copies it to
+`~/.kube/config` of root and of the user who ran `sudo`. The installer reads
+only `--kubeconfig` and `KUBECONFIG`, so set one of them. To run the
+installer on another machine, copy `~/.kube/config` from the node. Its server
+address is the node address.
+
+The package `selfsigned-tls` makes no certificate when a `cluster-tls` Secret
+that cert-manager did not issue already exists. Thus the certificate of
+cluster-bloom stays. `uninstall` deletes the namespace `envoy-gateway-system`
+and the Secret with it.
+
 ## The token-factory profile
 
 The profile gives the whole path: log in through Dex, deploy a model from the
@@ -215,9 +268,9 @@ ingress-nginx, collides with it. Disable that ingress controller, or use
   packages are in the profile as comments.
 - The metrics panels stay empty. There is no Prometheus.
 - The browser shows a certificate warning, because the `selfsigned-tls`
-  package makes a self-signed certificate. Take that package out and bring
-  your own `cluster-tls` Secret in `envoy-gateway-system` to remove the
-  warning.
+  package makes a self-signed certificate. Make your own `cluster-tls` Secret
+  in `envoy-gateway-system` before the install to remove the warning. The
+  package then makes no certificate.
 - PostgreSQL is one Pod with one volume. There is no backup and no high
   availability.
 - A model volume is about two times the model size, because the AIWB chart
