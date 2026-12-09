@@ -108,13 +108,50 @@ backends:
     apiKeySecret: semantic-router-upstream-key
     apiKeyType: Authorization
 
-# The small model runs in the cluster as an AIMService. The router model
-# endpoint below must be <name>-predictor.<namespace>.svc.cluster.local:80.
-# Set enabled to false to use a model you already run: point
+# The small model runs in the cluster, served by vllm (vllm serve on CPU) or
+# aim (an AIMService). Enable one; the router model endpoint below must match
+# it. Disable both to use a model you already run: point
 # config.providers.models at it.
 smallModel:
-  aim:
+  # Endpoint <name>.<namespace>.svc.cluster.local:80. Suits EPYC nodes too
+  # small for the AIM EPYC profiles, which need 92 or more cores.
+  vllm:
     enabled: true
+    name: vllm-llama-3-2-3b
+    # AIM EPYC image: vLLM for CPU with ZenDNN.
+    image: docker.io/amdenterpriseai/aim-epyc-meta-llama-llama-3-2-3b-instruct:0.13.0
+    # Hugging Face id. The download reads HF_TOKEN from Secret hf-token (key
+    # token) when it exists.
+    modelId: meta-llama/Llama-3.2-3B-Instruct
+    engineArgs:
+      dtype: bfloat16
+      # The KV cache must hold one sequence of this length.
+      max-model-len: 16384
+      enable-chunked-prefill: true
+      max-num-batched-tokens: 512
+      max-num-seqs: 8
+    env:
+      # KV cache size in GiB.
+      VLLM_CPU_KVCACHE_SPACE: "8"
+      VLLM_CPU_OMP_THREADS_BIND: "0-7"
+      VLLM_CPU_NUM_OF_RESERVED_CPU: "1"
+    # A 16 vCPU node running the platform has about 4 CPUs left to request.
+    # The limit lets the model use idle CPUs.
+    resources:
+      requests:
+        cpu: "3"
+        memory: 16Gi
+      limits:
+        cpu: "8"
+        memory: 24Gi
+    nodeSelector: {}
+    # Hugging Face cache. Empty storageClassName uses the cluster default.
+    cache:
+      size: 20Gi
+      storageClassName: ""
+  # Endpoint <name>-predictor.<namespace>.svc.cluster.local:80.
+  aim:
+    enabled: false
     name: aim-llama-3-2-3b
     # Selects an entry of platforms: epyc runs on CPU, instinct needs one AMD
     # GPU. Both serve meta-llama/Llama-3.2-3B-Instruct, so the router config
@@ -133,39 +170,16 @@ smallModel:
                 name: hf-token
                 key: token
                 optional: true
-    # Hugging Face id of the model. The AIMProfile below uses it.
-    modelId: meta-llama/Llama-3.2-3B-Instruct
-    # Per platform: model image, spec fields merged over spec, and an optional
-    # aimProfile. With aimProfile the chart renders an AIMProfile
-    # <name>-<platform> and the AIMService selects it by name.
+    # Per platform: model image, and spec fields merged over spec.
     platforms:
+      # Needs a node with 92 or more EPYC cores.
       epyc:
         image: docker.io/amdenterpriseai/aim-epyc-meta-llama-llama-3-2-3b-instruct:0.13.0
-        # The image's EPYC profiles need 92 or more cores, so none matches a
-        # small node. This profile is the Zen4 latency profile for 8 cores.
-        aimProfile:
-          acceleratorCount: 8
-          engineArgs:
-            dtype: bfloat16
-            enable-chunked-prefill: true
-            max-num-batched-tokens: 512
-            max-num-seqs: 8
-          engineEnv:
-            OMP_NUM_THREADS: "8"
-            VLLM_CPU_KVCACHE_SPACE: "8"
-            VLLM_CPU_NUM_OF_RESERVED_CPU: "1"
-            VLLM_CPU_OMP_THREADS_BIND: auto
-          modelSize: 8Gi
         spec:
-          # A 16 vCPU node running the platform has about 4 CPUs left to
-          # request. The limit lets the model use idle CPUs.
-          resources:
-            requests:
-              cpu: "3"
-              memory: 16Gi
-            limits:
-              cpu: "12"
-              memory: 32Gi
+          profile:
+            selector:
+              minimumType: unoptimized
+              acceleratorType: cpu
       instinct:
         image: docker.io/amdenterpriseai/aim-meta-llama-llama-3-2-3b-instruct:0.11.1
         spec:
@@ -249,7 +263,7 @@ config:
         backend_refs:
           - name: "primary"
             provider: vllm
-            endpoint: "aim-llama-3-2-3b-predictor.semantic-router.svc.cluster.local:80"
+            endpoint: "vllm-llama-3-2-3b.semantic-router.svc.cluster.local:80"
             protocol: "http"
             weight: 100
       - name: &modelLarge gpt-5.6-terra

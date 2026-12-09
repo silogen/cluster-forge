@@ -5,40 +5,6 @@
 {{- fail (printf "smallModel.aim.platform %q is not a key of smallModel.aim.platforms" $aim.platform) -}}
 {{- end -}}
 {{- $spec := mergeOverwrite (deepCopy $aim.spec) (deepCopy ($platform.spec | default dict)) -}}
-{{- with $platform.aimProfile }}
-{{- $profileName := printf "%s-%s" $aim.name $aim.platform -}}
-{{- $_ := set $spec "profile" (dict "name" $profileName) }}
-# A CPU profile for this model. AIMService selects it by name.
-apiVersion: aim.eai.amd.com/v1alpha2
-kind: AIMProfile
-metadata:
-  name: {{ $profileName }}
-  namespace: semantic-router
-spec:
-  aimId: {{ $aim.modelId | quote }}
-  modelId: {{ $aim.modelId | quote }}
-  image: {{ $platform.image | quote }}
-  primary: true
-  manualSelectionOnly: true
-  engine: vllm
-  type: unoptimized
-  metric: latency
-  precision: bf16
-  acceleratorType: cpu
-  acceleratorVendor: amd
-  # Matches node label feature.node.kubernetes.io/aim-accelerator.CPU.
-  acceleratorModel: CPU
-  acceleratorCount: {{ .acceleratorCount }}
-  engineArgs:
-    {{- toYaml .engineArgs | nindent 4 }}
-  engineEnv:
-    {{- toYaml .engineEnv | nindent 4 }}
-  modelSources:
-    - modelId: {{ $aim.modelId | quote }}
-      sourceUri: {{ printf "hf://%s" $aim.modelId | quote }}
-      size: {{ .modelSize }}
----
-{{- end }}
 # The small model, served by the AIM engine. KServe exposes it as Service
 # <name>-predictor on port 80.
 apiVersion: aim.eai.amd.com/v1alpha2

@@ -11,7 +11,7 @@ The default install has two routes:
 
 | Route | Prompts | Backend |
 |---|---|---|
-| `default-route` | Easy and all other prompts | `llama-3.2-3b`, an `AIMService` in the cluster |
+| `default-route` | Easy and all other prompts | `llama-3.2-3b`, served by vLLM on CPU in the cluster |
 | `hard-to-large` | Hard prompts | `gpt-5.6-terra`, behind the AMD LLM gateway (`llm-api.amd.com`) |
 
 The install also provides client API keys, per-key token quotas, a dashboard
@@ -21,7 +21,7 @@ upstream key (see [Upstream key](#upstream-key)).
 
 A bloomed cluster has the Gateway API CRDs, the Envoy Gateway CRDs, the AI
 Gateway CRDs, the AIM engine, and the shared `https` Gateway. The small model
-needs one GPU.
+runs on CPU.
 
 ## Install
 
@@ -73,37 +73,41 @@ overlay values file. Helm replaces lists, so each list must be complete.
 
 ### Small model
 
-`smallModel.aim` renders an `AIMService` named `aim-llama-3-2-3b` in namespace
-`semantic-router`. KServe exposes it as Service `aim-llama-3-2-3b-predictor` on
-port 80, which is the endpoint of `llama-3.2-3b`.
+The small model, `meta-llama/Llama-3.2-3B-Instruct`, is served by one of two
+servers. Enable one, and set the endpoint of `llama-3.2-3b` to its Service:
 
-`smallModel.aim.platform` picks the image and resources from
-`smallModel.aim.platforms`. Both serve `meta-llama/Llama-3.2-3B-Instruct`:
+| Server | Objects | Endpoint | Runs on |
+|---|---|---|---|
+| `smallModel.vllm` (default) | `Deployment`, `Service` and cache `PersistentVolumeClaim` `vllm-llama-3-2-3b` | `vllm-llama-3-2-3b.semantic-router.svc.cluster.local:80` | CPU: 3 to 8 CPUs, 16 to 24 GiB |
+| `smallModel.aim` | `AIMService` `aim-llama-3-2-3b` | `aim-llama-3-2-3b-predictor.semantic-router.svc.cluster.local:80` | `platform: epyc` needs 92 or more EPYC cores; `platform: instinct` needs one AMD Instinct GPU |
 
-| Platform | Runs on | Resources |
-|---|---|---|
-| `epyc` (default) | CPU, such as a node without GPUs | 6 to 12 CPUs, 24 to 32 GiB |
-| `instinct` | One AMD Instinct GPU | `amd.com/gpu: 1` |
-
-To serve the model on a GPU, set it in the overlay values file:
+`smallModel.vllm` runs `vllm serve` from the AIM EPYC image, so it fits a
+16 vCPU node. To serve the model with the AIM engine on a GPU, set in the
+overlay values file:
 
 ```yaml
 smallModel:
+  vllm:
+    enabled: false
   aim:
+    enabled: true
     platform: instinct
+config:
+  providers:
+    models:
+      # The complete list, with the llama-3.2-3b endpoint set to
+      # aim-llama-3-2-3b-predictor.semantic-router.svc.cluster.local:80.
 ```
 
-Llama models are gated on Hugging Face. The model download job reads
-`HF_TOKEN` from Secret `hf-token`, key `token`, so create it before the model
-starts:
+Llama models are gated on Hugging Face. The model download reads `HF_TOKEN`
+from Secret `hf-token`, key `token`, so create it before the model starts:
 
 ```bash
 kubectl -n semantic-router create secret generic hf-token --from-literal=token=<token>
 ```
 
-To use a model that already runs, set `smallModel.aim.enabled: false` and set
-the endpoint of the model to its Service. A cluster without the AIM engine
-needs that setting, because the `AIMService` CRD is absent.
+To use a model that already runs, disable both servers and set the endpoint of
+the model to its Service.
 
 ### Large model
 
@@ -259,7 +263,8 @@ in the values. The router does not proxy the request.
 | `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
 | `QuotaPolicy` `semantic-router` | `quota.yaml` | token budgets |
-| `AIMService` | `aimservice.yaml` | the small model |
+| `Deployment`, `Service`, `PersistentVolumeClaim` | `vllm.yaml` | the small model, with `smallModel.vllm` |
+| `AIMService` | `aimservice.yaml` | the small model, with `smallModel.aim` |
 | `Job` `sr-bootstrap` | `bootstrap.yaml` | creates the Secrets |
 
 If the router is unreachable, `failOpen: true` sends requests to the catch-all
