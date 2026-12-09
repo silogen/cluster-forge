@@ -464,6 +464,17 @@ Give the same `--var` values to the two commands. To change a variable or to
 upgrade, run `token-factory argocd` again with the new values or the new tag,
 and apply the output.
 
+When the site brings its own `cluster-tls` Secret, take the package
+`selfsigned-tls` out of the parent before you apply it. Under Argo CD its
+Certificate overwrites the Secret:
+
+```bash
+token-factory argocd token-factory --var domain=<domain> \
+  --repo-url https://github.com/silogen/cluster-forge --revision <tag> \
+  | yq 'del(.spec.source.helm.valuesObject.packages[] | select(.name == "selfsigned-tls"))' \
+  | kubectl apply -f -
+```
+
 The `argocd` command leaves out the package `aiwb-demo-secrets`. The package
 reads its passwords back with `lookup`, which gives nothing under Argo CD, so
 each sync would make new passwords. Step 1 installs it once as a Helm release.
