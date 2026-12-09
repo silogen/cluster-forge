@@ -178,8 +178,8 @@ func TestTheRootChartMakesOneChildForEachPackage(t *testing.T) {
 			source.RepoURL != argocdTestOptions.repoURL || source.TargetRevision != "v9.9.9" {
 			t.Errorf("%s: unexpected source %+v", name, source)
 		}
-		if len(child.Spec.IgnoreDifferences) != 2 {
-			t.Errorf("%s: %d ignoreDifferences entries, want the Kyverno and the Namespace entry", name, len(child.Spec.IgnoreDifferences))
+		if len(child.Spec.IgnoreDifferences) != 3 {
+			t.Errorf("%s: %d ignoreDifferences entries, want the Kyverno, the Namespace and the StatefulSet entry", name, len(child.Spec.IgnoreDifferences))
 		}
 		if !reflect.DeepEqual(source.Helm.ValuesObject, mapOrNil(pkg["values"])) {
 			t.Errorf("%s: the child values differ from the parent values", name)
