@@ -23,6 +23,11 @@ aiwbOnly: false
 # Empty/null = install all (legacy). Example: "epyc,instinct"
 aimHardwareFamily: null
 
+# Seed extra-apps-values.yaml with the semantic-router blueprint entry, read from
+# root-extras/blueprints/semantic-router/extraApps.yaml of the cluster-forge
+# mirror at targetRevision (injected by cluster-bloom from VLLM_SR_ENABLE).
+semanticRouterEnabled: false
+
 # GPU stack family for the DeviceConfig driver train (injected by cluster-bloom from GPU_STACK_FAMILY).
 # Empty/null = instinct (driver train 7.0). Example: "radeon"
 # Does not select the GPU Operator chart. That chart is v1.5.1 for every family.
