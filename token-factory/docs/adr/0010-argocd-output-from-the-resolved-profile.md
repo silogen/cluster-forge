@@ -29,8 +29,11 @@ command uses `loadProfile`, the same code as `install`.
 
 ## Consequences
 
-- The package `aiwb-demo-secrets` is not in the output. `install --only`
-  installs it as a Helm release before the parent goes on.
+- The packages `aiwb-demo-secrets` and `seaweedfs` make Secrets with
+  `lookup` and are not in the output. `install --only` installs such a
+  package as a Helm release before the parent goes on.
+- `uninstall` refuses while an Application with a source path in
+  `token-factory/` exists.
 - An automatic sync never prunes. After an upgrade, an object that left a
   chart stays until a person runs a sync with prune.
 - The capability check needs a cluster, so `argocd` does not run it.
