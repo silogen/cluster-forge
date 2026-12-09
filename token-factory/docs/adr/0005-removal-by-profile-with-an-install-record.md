@@ -62,5 +62,7 @@ profile that extends the recorded one goes through too.
   namespace of the plan, then returns all errors together. It keeps the
   namespace of a package that it could not remove, so that the release record
   stays. The record keeps the profile, so a second `uninstall` tries again the
-  releases and the namespaces that are still there. A CRD whose delete failed
-  after its release went is not tried again.
+  releases and the namespaces that are still there. A CRD is not tried again
+  when its delete failed after its release went, or when the Helm uninstall
+  of its release stopped at the wait timeout. Helm deletes the release record
+  also after a timeout, so the next run does not find the package.

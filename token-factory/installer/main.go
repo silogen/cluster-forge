@@ -627,8 +627,10 @@ func executeRemoval(ctx context.Context, c *cluster, plan *removal, purge bool) 
 		return purgeNamespace(ctx, c, namespace)
 	})
 	// The record stays after a failure. The next uninstall tries again the
-	// releases and the namespaces that are still there. A CRD whose delete
-	// failed after its release went stays, and must be deleted by hand.
+	// releases and the namespaces that are still there. A CRD stays when its
+	// delete failed after its release went, or when the uninstall of its
+	// release timed out: Helm deletes the release record also then. Such a CRD
+	// must be deleted by hand.
 	if err := errors.Join(removeErr, namespaceErr); err != nil {
 		return fmt.Errorf("profile %s: %w", plan.Profile, err)
 	}

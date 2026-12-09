@@ -256,8 +256,11 @@ stdin is not a terminal and `--yes` is absent, the command refuses.
 When a delete fails, `uninstall` continues with the next item and shows all
 errors at the end. It keeps the namespace of a package that it could not
 remove. The install record keeps the profile, so a second `uninstall` tries
-again the releases and the namespaces that are still there. A CRD whose
-delete failed after its release went stays: delete it with `kubectl`.
+again the releases and the namespaces that are still there. A CRD stays when
+its delete failed after its release went, or when the Helm uninstall of its
+release stopped at the wait timeout. Helm deletes the release record also
+after a timeout, so a second `uninstall` does not find the package again.
+Delete such a CRD with `kubectl`.
 
 A blank name removes every recorded profile, a profile that extends another
 recorded profile before its base.
