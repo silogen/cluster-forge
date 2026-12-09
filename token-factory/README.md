@@ -126,7 +126,8 @@ The keys are in the Secret `model-api-keys` in the namespace of the models,
 `workbench`. Each entry of the Secret is one client name and its key. Helm and
 Argo CD do not manage this Secret, so an upgrade does not change the keys.
 The Secret does not exist until the first `add`. Until then, Envoy Gateway
-refuses each model call, probably with HTTP 500 and not 401 (not verified).
+refuses each model call with HTTP 500 and not 401, and the `SecurityPolicy`
+has the condition `Accepted=False`.
 The policy covers the model routes in the namespace `workbench` only.
 
 Make a key for a new client. The script adds an entry to the Secret, and
@@ -138,7 +139,8 @@ just api-key add alice
 
 Call the model. The client sends the key in the `Authorization` header, as an
 OpenAI client does. Envoy removes the prefix `Bearer ` before it compares the
-key. Use `-k`, because the default certificate is self-signed:
+key. The prefix is case-sensitive: `bearer ` fails. A key with no prefix also
+works. Use `-k`, because the default certificate is self-signed:
 
 ```bash
 export API_KEY=<key of alice>
@@ -155,8 +157,9 @@ Revoke the key of a client. The script removes the entry from the Secret:
 just api-key revoke alice
 ```
 
-Envoy reads a change of the Secret within some seconds. Each key can call
-each model. For keys for each model, use the full cluster-forge installation.
+Envoy read a change of the Secret in less than one second on a one-node test
+cluster. Each key can call each model. For keys for each model, use the full
+cluster-forge installation.
 
 To use a token of the OIDC issuer in place of the API key, set
 `modelAuth: jwt` in the values of the aiwb package. The value `modelAuth`
