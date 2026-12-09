@@ -110,7 +110,8 @@ jobs:
             GOOS="${target%/*}" GOARCH="${target#*/}" just token-factory/build "$VERSION"
             mv token-factory/installer/token-factory "dist/token-factory-${target/\//-}"
           done
-          ./dist/token-factory-linux-amd64 version
+          # An -X flag on a moved variable does nothing, so check the result.
+          [[ "$(./dist/token-factory-linux-amd64 version)" == "token-factory $VERSION" ]]
           (cd dist && sha256sum token-factory-* > token-factory-sha256sum.txt)
 
       - name: Create GitHub Release
