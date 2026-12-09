@@ -64,6 +64,7 @@ jobs:
       - name: Lint and template the Argo CD root chart for every profile
         working-directory: token-factory
         run: |
+          set -o pipefail
           just build
           for file in profiles/*.yaml; do
             profile=$(basename "$file" .yaml)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"reflect"
 	"strconv"
 	"strings"
@@ -9,6 +10,10 @@ import (
 	"helm.sh/helm/v3/pkg/chart/loader"
 	"helm.sh/helm/v3/pkg/chartutil"
 	"helm.sh/helm/v3/pkg/engine"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	fakedynamic "k8s.io/client-go/dynamic/fake"
 	"sigs.k8s.io/yaml"
 )
 
@@ -43,11 +48,13 @@ type application struct {
 		} `json:"destination"`
 		SyncPolicy struct {
 			Automated struct {
-				Prune bool `json:"prune"`
+				Prune    bool `json:"prune"`
+				SelfHeal bool `json:"selfHeal"`
 			} `json:"automated"`
 			Retry       map[string]interface{} `json:"retry"`
 			SyncOptions []string               `json:"syncOptions"`
 		} `json:"syncPolicy"`
+		IgnoreDifferences []map[string]interface{} `json:"ignoreDifferences"`
 	} `json:"spec"`
 }
 
@@ -79,6 +86,9 @@ func TestTheParentApplicationHoldsTheResolvedProfile(t *testing.T) {
 	if source.Path != "token-factory/root" || source.RepoURL != argocdTestOptions.repoURL ||
 		source.TargetRevision != "v9.9.9" {
 		t.Errorf("unexpected parent source: %+v", source)
+	}
+	if policy := parent.Spec.SyncPolicy; !policy.Automated.Prune || !policy.Automated.SelfHeal || policy.Retry == nil {
+		t.Errorf("unexpected parent sync policy: %+v", policy)
 	}
 	if len(parent.Metadata.Finalizers) > 0 {
 		t.Errorf("the parent has finalizers: %v", parent.Metadata.Finalizers)
@@ -168,12 +178,15 @@ func TestTheRootChartMakesOneChildForEachPackage(t *testing.T) {
 			source.RepoURL != argocdTestOptions.repoURL || source.TargetRevision != "v9.9.9" {
 			t.Errorf("%s: unexpected source %+v", name, source)
 		}
+		if len(child.Spec.IgnoreDifferences) != 2 {
+			t.Errorf("%s: %d ignoreDifferences entries, want the Kyverno and the Namespace entry", name, len(child.Spec.IgnoreDifferences))
+		}
 		if !reflect.DeepEqual(source.Helm.ValuesObject, mapOrNil(pkg["values"])) {
 			t.Errorf("%s: the child values differ from the parent values", name)
 		}
 		policy := child.Spec.SyncPolicy
 		if policy.Automated.Prune || policy.Retry == nil || len(child.Metadata.Finalizers) > 0 ||
-			!reflect.DeepEqual(policy.SyncOptions, []string{"CreateNamespace=true", "ServerSideApply=true"}) {
+			!reflect.DeepEqual(policy.SyncOptions, []string{"CreateNamespace=true", "ServerSideApply=true", "RespectIgnoreDifferences=true"}) {
 			t.Errorf("%s: unexpected sync policy %+v, finalizers %v", name, policy, child.Metadata.Finalizers)
 		}
 	}
@@ -209,4 +222,32 @@ func mustYAML(t *testing.T, v interface{}) []byte {
 func mapOrNil(v interface{}) map[string]interface{} {
 	m, _ := v.(map[string]interface{})
 	return m
+}
+
+// An uninstall must not run under Argo CD: the release of aiwb-demo-secrets
+// owns namespaces that hold the objects of the Argo CD install.
+func TestUninstallRefusesWhileArgoCDInstallsTokenFactory(t *testing.T) {
+	app := func(namespace, name, path string) *unstructured.Unstructured {
+		return &unstructured.Unstructured{Object: map[string]interface{}{
+			"apiVersion": "argoproj.io/v1alpha1",
+			"kind":       "Application",
+			"metadata":   map[string]interface{}{"name": name, "namespace": namespace},
+			"spec":       map[string]interface{}{"source": map[string]interface{}{"path": path}},
+		}}
+	}
+	client := func(objects ...runtime.Object) *fakedynamic.FakeDynamicClient {
+		return fakedynamic.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(),
+			map[schema.GroupVersionResource]string{argocdApplications: "ApplicationList"}, objects...)
+	}
+	ctx := context.Background()
+
+	if err := refuseArgocdInstall(ctx, client(app("argocd", "site", "apps/site"))); err != nil {
+		t.Errorf("an Application of the site stopped the uninstall: %v", err)
+	}
+	err := refuseArgocdInstall(ctx, client(app("argocd", "site", "apps/site"),
+		app("gitops", "token-factory-dex", "token-factory/packages/dex")))
+	if err == nil || !strings.Contains(err.Error(), "gitops/token-factory-dex") ||
+		strings.Contains(err.Error(), "argocd/site") {
+		t.Errorf("got %v, want a refusal that names gitops/token-factory-dex only", err)
+	}
 }
