@@ -192,7 +192,7 @@ The profile declares three variables:
 |---|---|
 | `domain` | The DNS name under which the cluster answers. Required. Use a `nip.io` name such as `203.0.113.10.nip.io` when there is no real DNS name. |
 | `gatewayServiceType` | Service type of the Envoy data plane. Default `LoadBalancer`. |
-| `gatewayExternalIP` | Node address that a `ClusterIP` Service also answers on. Optional. |
+| `gatewayExternalIP` | Node address that a `ClusterIP` Service also answers on. A comma-separated list gives more than one address. Optional. |
 
 The install prints the URLs and the login of the Dex user at the end.
 
@@ -265,6 +265,12 @@ takes `apiKey` (the default) or `jwt`, so only one policy is on a route.
 - **No load balancer.** Use `--var gatewayServiceType=ClusterIP --var
   gatewayExternalIP=<node-ip>`. The Service keeps the node address in
   `externalIPs`, so the node answers on port 443.
+- **A cloud VM behind NAT**, for example on OCI. The packets arrive at the
+  private address, and a pod cannot reach the public address of its own
+  node. Give both addresses, private first:
+  `--var gatewayExternalIP=<private-ip>,<public-ip>`. Then the pods and the
+  node reach `auth.<domain>` and the other names of the public address
+  through the Service.
 - **Neither works.** Use `--var gatewayServiceType=NodePort` and the port that
   the Service gets.
 
