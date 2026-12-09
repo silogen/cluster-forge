@@ -467,7 +467,9 @@ and apply the output.
 The `argocd` command leaves out the package `aiwb-demo-secrets`. The package
 reads its passwords back with `lookup`, which gives nothing under Argo CD, so
 each sync would make new passwords. Step 1 installs it once as a Helm release.
-A site can make the same Secrets itself in place of step 1. The `secrets.demo`
+A site can make the same Secrets itself in place of step 1. For the same
+reason the output leaves out `seaweedfs`, which only the profile `test-s3`
+holds. The `secrets.demo`
 probe looks for the Secrets, not for the release.
 
 What the Argo CD of the target must reach:
@@ -491,7 +493,9 @@ The AppProject of `--project` must allow:
 The children have these settings:
 
 - The sync wave is the position of the package in the profile, so the
-  children sync in the install order.
+  children sync in the install order. Argo CD 3.1 has no health check for
+  the kind Application by default, so the parent does not wait for a wave
+  to become healthy. The retry policy of each child covers this.
 - `syncPolicy.automated` with `prune: false`. An automatic sync never deletes
   an object, so a CRD or a volume claim that leaves a chart stays. A manual
   sync with prune removes the objects that left a chart.
@@ -503,16 +507,24 @@ The children have these settings:
 - `CreateNamespace=true` with no `managedNamespaceMetadata`. Argo CD then
   makes the namespace only when it does not exist, and it does not change a
   namespace that exists.
+- `ignoreDifferences` with `RespectIgnoreDifferences=true` for two fields
+  that change after each sync: the rule fields that Kyverno adds to a
+  `ClusterPolicy`, and the label `airm.silogen.ai/project-id` of the
+  namespace `workbench`. The aiwb chart gives that label a random value when
+  it renders under Argo CD, so the first sync sets it and no sync changes it.
 - The Helm release name is the package name, so the objects get the names
   that `install` gives them. The Application name is
   `token-factory-<package>`.
 
-No Application has a finalizer, so the deletion of the parent or of a child
-removes no object of a package. There is no removal command for the Argo CD
-output. Do not run `token-factory uninstall` on a cluster that Argo CD
-installed. The Helm release of step 1 owns the namespaces `dex` and
-`postgres`, so its removal deletes these namespaces with the objects that Argo
-CD put in them, the PostgreSQL volume too.
+No Application has a finalizer, so `kubectl delete application` of the parent
+or of a child removes no object of a package. `argocd app delete` and the
+delete button of the UI cascade by default; with them use
+`--cascade=false`, or the deletion of `token-factory-aiwb` deletes the
+namespace `workbench`. There is no removal command for the Argo CD
+output. `token-factory uninstall` refuses to run while an Argo CD Application
+with a source path in `token-factory/` exists. The Helm release of step 1 owns
+the namespaces `dex` and `postgres`, so its removal deletes these namespaces
+with the objects that Argo CD put in them, the PostgreSQL volume too.
 
 ## Test
 
