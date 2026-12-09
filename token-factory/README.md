@@ -53,9 +53,25 @@ The `default` profiles do no routing. Use a port-forward to reach the model.
 They add no autoscaling. If a profile needs autoscaling, the cluster must give
 it.
 
+## Download
+
+Each cluster-forge release has the binary as a release asset. The asset name
+is `token-factory-<os>-<arch>`, for `linux-amd64`, `linux-arm64` and
+`darwin-arm64`. The asset `token-factory-sha256sum.txt` holds the checksums.
+
+```bash
+TAG=<release tag>
+gh release download "$TAG" --repo silogen/cluster-forge \
+  --pattern 'token-factory-linux-amd64' --pattern 'token-factory-sha256sum.txt'
+sha256sum --check --ignore-missing token-factory-sha256sum.txt
+sudo install -m 0755 token-factory-linux-amd64 /usr/local/bin/token-factory
+token-factory version    # prints the release tag
+```
+
 ## Install
 
-Build the binary once, see [installer/README.md](installer/README.md):
+Download the binary, or build it once, see
+[installer/README.md](installer/README.md):
 
 ```bash
 # See installer/README.md for troubleshooting if errors are encountered
