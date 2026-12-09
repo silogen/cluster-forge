@@ -1,11 +1,11 @@
 # Footprint of the default profile
 
 Measured on 2026-09-15 on the node `useocpm2m-silogen-014`, one bare-metal
-machine with 112 vCPU, 2015 GiB memory and 8 AMD Instinct MI300X GPUs, with
-Kubernetes from `spur k8s up`. The profile is `inference-gpu` (now `default`),
-which is `inference` (now `default-cpu`) plus the AMD GPU operator. The Go
-build of `spur-silo` (now `spur-aims`) installed it and selected the
-profile from the node GRES, which the plugin no longer does.
+machine with 112 vCPU, 2015 GiB memory and 8 AMD Instinct MI300X GPUs, with a
+single-node k0s cluster. The profile is `inference-gpu` (now `default`), which
+is `inference` (now `default-cpu`) plus the AMD GPU operator. An earlier Go
+build of the installer installed it and selected the profile from the GPUs of
+the node, which the installer no longer does.
 
 This document holds idle numbers only. No model was served during the
 measurement; the smoke test object was removed first.

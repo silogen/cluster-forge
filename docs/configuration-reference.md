@@ -60,7 +60,7 @@ can both be set: they write different Service fields.
 | `externalSecrets.enabled` | `true` | Get the S3 and admin credentials from OpenBao through external-secrets. If `false`, the chart makes the two Secrets itself and keeps their values on upgrade. |
 | `httpRoute.enabled` | `true` | Make the Gateway API HTTPRoutes for the S3 API and the admin UI. |
 
-The Spur `seaweedfs` package sets both values to `false`, because the minimal
+The Token Factory `seaweedfs` package sets both values to `false`, because the minimal
 core has no OpenBao, no external-secrets and no gateway.
 
 ## AI Gateway webhook TLS (prevention vs heal)
@@ -111,19 +111,18 @@ Post-handoff cluster checks. See [`scripts/platform-gates/README.md`](../scripts
 
 Webhook gate env vars are inherited from `ai-gateway-webhook-health.sh`.
 
-## `spur/spur-aims` (the Spur CLI plugin)
+## `token-factory/installer` (the token-factory binary)
 
-Installs a Spur profile on a Spur Kubernetes cluster, as the Spur CLI plugin
-`spur aims`. Every chart of the release is inside the binary, so it takes
-no ref and needs no tool on the node. See
-[`spur/spur-aims/README.md`](../spur/spur-aims/README.md).
+Installs a Token Factory profile on a Kubernetes cluster. Every chart of the
+release is inside the binary, so it takes no ref and needs no tool on the
+node. See [`token-factory/installer/README.md`](../token-factory/installer/README.md).
 
 | Flag or variable | Command | Default | Meaning |
 |---|---|---|---|
 | `<profile>` | `install`, `validate` | `default` | The profile name. A blank name is `default`, the profile on AMD Instinct GPUs. |
 | `<profile>` | `uninstall` | every recorded profile | A blank name removes every recorded profile, a child before its base. |
 | `--var name=value` | `install`, `validate` | none | Fill a variable that the profile declares. Repeat per variable. |
-| `--kubeconfig <path>` | all but `list` | none | Use this kubeconfig instead of asking Spur for one. |
+| `--kubeconfig <path>` | all but `list` | none | Use this cluster-admin kubeconfig. Without it, the binary uses `KUBECONFIG`, and stops when that is empty too. |
 | `--pull-secret <file>` | `install` | none | Docker config JSON for the Secret `aim-pull` in `aim-system`. |
 | `--no-gpu` | `install`, `validate` | off | Add `-cpu` to the profile name: `default-cpu` or `demo-cpu`, with no GPU operator. Refused when the name already ends with `-cpu`. |
 | `--smoke-test` | `install` | off | Deploy the dummy model after the install and wait until it is ready. |
@@ -131,10 +130,9 @@ no ref and needs no tool on the node. See
 | `--yes` | `uninstall` | off | Remove without the `Remove? [y/N]` question. Needed when stdin is not a terminal. |
 | `KUBECONFIG` | all but `list` | none | Used when `--kubeconfig` is not given. |
 | `PULL_SECRET_JSON` | `install` | empty | Same content as `--pull-secret`, as a string. |
-| `SPUR_BIN` | `install`, `validate`, `status`, and every command that needs a kubeconfig | `spur` | The Spur binary to ask for a kubeconfig and for the node GRES. |
 | `ref` (build time) | `just build <ref>` | the current branch | The version string that `version` prints and the install record keeps. |
 
-## `spur/tests/smoke.sh`
+## `token-factory/tests/smoke.sh`
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -143,7 +141,7 @@ no ref and needs no tool on the node. See
 | `AIM_TIMEOUT` | `15m` | How long to wait for the AIMService conditions. |
 | `KEEP` | `0` | `1` keeps the `aims-test` namespace after the test. |
 
-## `spur/footprint/footprint.sh`
+## `token-factory/footprint/footprint.sh`
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -1,8 +1,7 @@
-# spur-aims
+# token-factory installer
 
-`spur-aims` installs an AMD Enterprise AI profile on the Kubernetes
-cluster that Spur manages. Spur finds it on PATH and runs it as
-`spur aims ...`.
+`token-factory` installs an AMD Enterprise AI profile on a Kubernetes
+cluster that exists.
 
 The binary holds every Helm chart of the release, the profiles, the package
 metadata and the capability probes. At run time it needs no helm, kubectl, yq,
@@ -11,17 +10,18 @@ pulls the container images.
 
 ## Build
 
-The recipes are in `spur/justfile`. `just` finds that file from this directory
-too.
+The recipes are in `token-factory/justfile`. `just` finds that file from
+this directory too.
 
 ```sh
 just assets    # needs helm and the network once, it resolves chart dependencies
 just build     # needs neither
 ```
 
-`just assets` copies `spur/capabilities.yaml`, `spur/profiles`, `spur/packages`
-and the smoke-test object into `assets/`. That directory is a copy, so it is not
-in git. `just all` does both steps.
+`just assets` copies `token-factory/capabilities.yaml`,
+`token-factory/profiles`, `token-factory/packages` and the smoke-test object
+into `assets/`. That directory is a copy, so it is not in git. `just all` does
+both steps.
 
 ### Windows WSL
 
@@ -54,36 +54,33 @@ just build v1.2.3
 ## Use
 
 ```sh
-spur aims list
-spur aims install                  # the default profile, on AMD Instinct GPUs
-spur aims install --no-gpu         # default-cpu, on a cluster with no GPU
-spur aims install demo --var domain=example.com \
+token-factory list
+token-factory install                  # the default profile, on AMD Instinct GPUs
+token-factory install --no-gpu         # default-cpu, on a cluster with no GPU
+token-factory install demo --var domain=example.com \
   --var gatewayServiceType=LoadBalancer --var gatewayExternalIP=10.0.0.10
-spur aims status
-spur aims uninstall demo --yes
-spur aims uninstall                # every recorded profile, after a question
+token-factory status
+token-factory uninstall demo --yes
+token-factory uninstall                # every recorded profile, after a question
 ```
 
 A blank profile name is `default`. `--no-gpu` adds `-cpu` to the name, so
 `install --no-gpu` installs `default-cpu` and `install demo --no-gpu` installs
-`demo-cpu`. The binary never selects a profile on its own. It asks Spur for the
-GPU of every node and gives a warning when the profile and the GPUs do not go
-together: a `-cpu` profile on Instinct nodes, a GPU profile on a cluster with
-no GPU, or a GPU that is not Instinct.
+`demo-cpu`. The binary never selects a profile on its own.
 
 `uninstall` shows what goes, what stays and which namespaces the purge
 deletes, then asks `Remove? [y/N]`. `--yes` skips the question. When stdin is
 not a terminal and `--yes` is absent, the command refuses before it touches
 the cluster. Without a name it removes every recorded profile, a profile that
-extends another recorded profile before its base.
+extends another recorded profile before its base. When a delete fails, the
+command continues and shows all errors at the end.
 
 The binary writes an install record into the ConfigMap `install-record` of the
 namespace `aims-system`, one entry per profile. `uninstall` reads it and
 keeps every package that another recorded profile holds.
 
-Without `--kubeconfig` and without `KUBECONFIG` the binary asks `spur k8s
-kubeconfig --admin`, then the same command under `sudo -n`, then `sudo -n k0s
-kubeconfig admin`.
+The binary needs a cluster-admin kubeconfig: `--kubeconfig <path>`, or
+`KUBECONFIG` when that option is absent.
 
 ## Test
 
@@ -94,6 +91,6 @@ just test      # makes the assets first, most tests read them
 The tests hold the Go probes to the capabilities that `capabilities.yaml`
 declares, load every profile and chart, check the variable rules, the profile
 format and the install record arithmetic, and hold every `-cpu` profile to its
-GPU twin. `spur/tests/seaweedfs-cycle.sh` needs a cluster and the built
-binary. `spur/docs/future-work.md` keeps the open results of the
-cluster tests.
+GPU twin. `token-factory/tests/seaweedfs-cycle.sh` needs a cluster and the
+built binary. `token-factory/docs/future-work.md` keeps the open results of
+the cluster tests.

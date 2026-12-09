@@ -58,3 +58,6 @@ profile that extends the recorded one goes through too.
 - The removal plan is a pure function over the record, the profile and an
   `installed(pkg)` answer, so `record_test.go` tests it without a cluster.
 - `uninstall` in a test or a script always takes `--yes`.
+- A failed delete does not stop `uninstall`. It tries every package, CRD and
+  namespace of the plan, then returns all errors together, and the record
+  keeps the profile so that a second `uninstall` tries again.

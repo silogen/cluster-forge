@@ -1,7 +1,7 @@
 # Footprint of the default-cpu profile
 
 Measured on 2026-09-09 on one CPU-only node, an OCI VM, 16 vCPU and 94 GiB memory, with
-Kubernetes from `spur k8s up`. The profile is `inference` (now `default-cpu`) with the
+a single-node k0s cluster. The profile is `inference` (now `default-cpu`) with the
 `kyverno` and `kyverno-policies-storage-local-path` packages, which the
 local-path StorageClass makes necessary.
 
@@ -48,22 +48,22 @@ cache PVC is 1 GiB, ReadWriteOnce after the Kyverno mutation.
 
 ## Three nodes, idle
 
-Measured on 2026-09-09 on a three-node Spur k0s cluster on CPU-only nodes of the
-same shape. Spur makes one node the control plane and two nodes workers. The
-same profile was installed with the bash build of the plugin, `byok/spur/spur-silo`
-(removed since), from a worker node.
+Measured on 2026-09-09 on a three-node k0s cluster on CPU-only nodes of the
+same shape: one control-plane node and two worker nodes. The same profile was
+installed with the bash build of the installer (removed since), from a worker
+node.
 The requests and limits are the same as on one node. The six pods spread over
 the two workers. Live usage from `kubectl top`: 11 mCPU and 227 MiB together.
 The node that ran the measurement holds 60 images and 13 GiB in
 `/var/lib/k0s/containerd`.
 
-The three-node cluster on OCI needs kube-router in full overlay mode. Spur
-does this since ROCm/spur#861. See [future work](future-work.md#done).
+The three-node cluster on OCI needs kube-router in full overlay mode. See
+[future work](future-work.md#done).
 
 Reproduce with:
 
 ```bash
-spur/footprint/footprint.sh idle
+token-factory/footprint/footprint.sh idle
 NAMESPACES="kyverno cert-manager kserve-system aim-system aims-test" \
-  spur/footprint/footprint.sh "with the dummy service"
+  token-factory/footprint/footprint.sh "with the dummy service"
 ```

@@ -1,12 +1,8 @@
-# Spur Kubernetes cluster
+# Token Factory
 
-Installation of AIMs and the Enterprise AI stack onto a Spur Kubernetes cluster. Also the home of the `spur-aims` plugin.
+Installation of AIMs and the Enterprise AI stack onto a Kubernetes cluster that exists. Also the home of the `token-factory` installer.
 
 ## Language
-
-**Spur Kubernetes cluster**:
-The k0s Kubernetes cluster that Spur manages. The install path of this directory puts AIMs in a Spur k0s Kubernetes cluster.
-_Avoid_: byok, bring your own Kubernetes
 
 **Profile**:
 A named, ordered list of packages installed together, such as `default` or `demo`. A `-cpu` profile is the same profile on a cluster with no GPU. A profile is the unit a user installs or uninstalls.
@@ -25,12 +21,12 @@ A `key=value` input a profile declares, such as `domain`. Given on the command l
 _Avoid_: parameter, option, setting
 
 **Target cluster**:
-The Kubernetes cluster a profile is installed on. For `spur-aims` this is the Spur Kubernetes cluster.
+The Kubernetes cluster a profile is installed on. The installer reaches it with a cluster-admin kubeconfig.
 _Avoid_: customer cluster
 
-**AIMs plugin**:
-The `spur-aims` executable, run as `spur aims`. It obtains the target cluster's admin kubeconfig from Spur and installs a profile with the Helm library, from the charts inside itself.
-_Avoid_: silo plugin, inference plugin, forge plugin
+**Installer**:
+The `token-factory` executable. It reads a cluster-admin kubeconfig from `--kubeconfig` or `KUBECONFIG` and installs a profile with the Helm library, from the charts inside itself.
+_Avoid_: plugin, AIMs plugin, silo plugin, forge plugin
 
 **Install record**:
 The list of profiles installed on the target cluster, with the source ref of each. `uninstall` removes only packages that no other recorded profile needs.

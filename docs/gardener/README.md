@@ -59,9 +59,10 @@ break Gardener, it can remove your own access to the machine.
 
 Chapters 0 to 4 build the host and the cluster from bare metal. Chapters 5 to
 15 install AMD Enterprise AI on the result: they prepare the cluster, then
-install the `demo-cpu` profile with [Spur](../../spur/README.md). Spur is the
-correct path here, because its `default-cpu` profile already holds the storage
-policy that a one-node cluster needs, and its database is one pod.
+install the `demo-cpu` profile with [Token Factory](../../token-factory/README.md).
+Token Factory is the correct path here, because its `default-cpu` profile
+already holds the storage policy that a one-node cluster needs, and its
+database is one pod.
 
 Read in order for a build from bare metal. Start at chapter 5 if the cluster
 already exists — but read chapter 5 before you install anything, because a
@@ -2164,9 +2165,9 @@ echo "pods now: $(kubectl get pods -A --no-headers | wc -l)"
 
 ### Your workstation
 
-Spur needs `go`, `helm`, `just`, `kubectl` and the network to build its
-binary. The scripts in this directory need `bash` 4 or newer, `kubectl` and
-`python3`.
+The token-factory installer needs `go`, `helm`, `just`, `kubectl` and the
+network to build its binary. The scripts in this directory need `bash` 4 or
+newer, `kubectl` and `python3`.
 
 ### A kubeconfig for the cluster
 
@@ -2385,7 +2386,7 @@ name resolves to `10.20.154.251`, which only the internal network reaches.
 Let's Encrypt validates with DNS-01, so it does not connect to the address.
 
 The profile still installs `selfsigned-tls`, because the package list is
-inside the Spur binary. Replace the certificate after the installation. The
+inside the token-factory binary. Replace the certificate after the installation. The
 Gateway reads the Secret `cluster-tls` in `envoy-gateway-system`, and
 cert-manager owns that Secret, so remove the `Certificate` first:
 
@@ -2417,10 +2418,10 @@ the Secret back. Do these three commands again after each install.
 
 ## 10. Install the platform
 
-Build the Spur binary once. This needs `go`, `helm` and the network:
+Build the token-factory binary once. This needs `go`, `helm` and the network:
 
 ```bash
-cd spur
+cd token-factory
 just all
 ```
 
@@ -2429,19 +2430,19 @@ installs `demo-cpu`:
 
 ```bash
 export KUBECONFIG=/path/to/cluster.kubeconfig
-cd spur
+cd token-factory
 just install demo --no-gpu --var domain=10.20.154.251.nip.io
 ```
 
 The pool of section 8.2 gives the gateway an address, so `gatewayServiceType`
 keeps its default of `LoadBalancer`, and you do not set `gatewayExternalIP`.
 
-Spur prints the UI address, the login name and the password command when it
-finishes. The profile holds 17 packages, and Spur installs them in order, so
-a failure stops at one package and names it. Run the same command again after
-you correct the cause; an install is idempotent.
+The installer prints the UI address, the login name and the password command when it
+finishes. The profile holds 17 packages, and the installer installs them in
+order, so a failure stops at one package and names it. Run the same command
+again after you correct the cause; an install is idempotent.
 
-Give Spur a Docker Hub credential to lift the pull limit of section 12:
+Give the installer a Docker Hub credential to lift the pull limit of section 12:
 
 ```bash
 just install demo --no-gpu --var domain=<domain> \
@@ -2467,10 +2468,10 @@ kubectl get pods -A --no-headers | awk '$4!="Running" && $4!="Completed"'
 kubectl get svc -A --field-selector spec.type=LoadBalancer
 ```
 
-Then run the Spur smoke tests:
+Then run the smoke tests of Token Factory:
 
 ```bash
-cd spur
+cd token-factory
 just smoke-demo      # the core serves a model
 just smoke-ui        # login, API, deploy and chat
 ```
@@ -2532,11 +2533,11 @@ shoot, and this is normal:
 ## 14. Remove the platform
 
 ```bash
-cd spur
-spur-aims/spur-aims uninstall demo-cpu
+cd token-factory
+installer/token-factory uninstall demo-cpu
 ```
 
-Spur shows what goes, and it asks before it removes anything. Add `--yes` to
+The installer shows what goes, and it asks before it removes anything. Add `--yes` to
 answer the question in a script, and `--keep-data` to keep the volumes and
 the custom resource definitions.
 

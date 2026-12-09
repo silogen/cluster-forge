@@ -1,9 +1,12 @@
 ---
-status: accepted
+status: superseded by ADR-0008
 date: 2026-09-15
 ---
 
 # Install Spur profiles through a Spur CLI plugin, not a built-in command
+
+Superseded on 2026-12-09 by ADR-0008. The Spur plugin did not become a
+product. The text below is the history of the decision.
 
 An operator with a Spur cluster wants to install a Spur profile with one
 command, `spur aims install [<profile>]`. Spur is a public open-source

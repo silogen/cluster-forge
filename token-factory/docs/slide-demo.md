@@ -1,8 +1,8 @@
-# Spur: AIMs Demo Installation
+# Token Factory: AIMs Demo Installation
 
-**AIMs in a Spur k0s Kubernetes cluster, the demo profile**
+**AIMs on a Kubernetes cluster, the demo profile**
 
-A reference demo of the AI Workbench on an existing cluster, installed by the `spur aims` plugin. Log in through Dex, deploy a model from the catalog in the UI, chat with the model. `demo` runs on AMD Instinct GPUs, `demo-cpu` on a cluster with no GPU. Not a production installation.
+A reference demo of the AI Workbench on an existing cluster, installed by the `token-factory` installer. Log in through Dex, deploy a model from the catalog in the UI, chat with the model. `demo` runs on AMD Instinct GPUs, `demo-cpu` on a cluster with no GPU. Not a production installation.
 
 ---
 
@@ -34,8 +34,8 @@ A reference demo of the AI Workbench on an existing cluster, installed by the `s
 ## Install
 
 ```bash
-spur aims install demo --var domain=demo.example.com
-spur aims install demo --no-gpu --var domain=demo.example.com   # demo-cpu
+token-factory install demo --var domain=demo.example.com
+token-factory install demo --no-gpu --var domain=demo.example.com   # demo-cpu
 ```
 
 | Variable | Meaning |
@@ -70,7 +70,7 @@ their own `cluster-tls` Secret.
 
 ## Footprint (idle, one node)
 
-Measured 2026-09-11, Spur k0s v1.36.2, 16 vCPU / 94 GiB VM, `demo-cpu`.
+Measured 2026-09-11, k0s v1.36.2, 16 vCPU / 94 GiB VM, `demo-cpu`.
 
 | | Value |
 |---|---|

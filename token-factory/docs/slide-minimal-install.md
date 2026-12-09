@@ -1,8 +1,8 @@
-# Spur: Minimal Installation
+# Token Factory: Minimal Installation
 
-**AIMs in a Spur k0s Kubernetes cluster, the default-cpu profile**
+**AIMs on a Kubernetes cluster, the default-cpu profile**
 
-Installs a model-serving stack on an existing cluster with the `spur aims` plugin, one Helm release per package. No ArgoCD, Gitea or OpenBao. The `default` profile adds the AMD GPU operator for AMD Instinct GPUs.
+Installs a model-serving stack on an existing cluster with the `token-factory` installer, one Helm release per package. No ArgoCD, Gitea or OpenBao. The `default` profile adds the AMD GPU operator for AMD Instinct GPUs.
 
 ---
 
@@ -33,13 +33,13 @@ Installs a model-serving stack on an existing cluster with the `spur aims` plugi
 
 - Kubernetes cluster with a cluster-admin kubeconfig
 - Default StorageClass with dynamic provisioning
-- Nothing on the node: the `spur-aims` binary holds the charts and Helm
+- Nothing on the node: the `token-factory` binary holds the charts and Helm
 
 ---
 
 ## Footprint (idle, one node)
 
-Measured 2026-09-09, Spur k0s v1.36.2, 16 vCPU / 94 GiB VM.
+Measured 2026-09-09, k0s v1.36.2, 16 vCPU / 94 GiB VM.
 
 | | Value |
 |---|---|

@@ -1,93 +1,47 @@
-# Future work for AIMs in a Spur Kubernetes cluster
+# Future work for Token Factory
 
-These items are out of scope for the first release of AIMs in a Spur Kubernetes cluster.
+These items are out of scope for the first release of Token Factory.
 
 ## Suggested next items
 
 The list is in order of priority. The first items block a release or a test
 on a real cluster. The last items are requests to other teams.
 
-1. Merge the Spur plugin mechanism, ROCm/spur#925. `spur aims` works only
-   with a `spur` build from the `feat/cli-plugins` branch. Until the merge,
-   the user must run `spur-aims` directly.
-2. Test the branch again on a CPU-only node and on itg1. The last CPU round
-   ran on 2026-09-17, before the move to aim-engine 0.2.6 and aiwb-chart
-   2.0.4-rc.1 and before the rename of `byok/` to `spur/`. A single-node GPU
-   round passed on 2026-09-28, see
-   [Manual steps of a single-node GPU test](manual-steps-single-node-gpu.md). Use a Spur build that includes
-   ROCm/spur#861, and a three-node cluster without the kube-router edit.
-3. Add `spur/` and a `spur-aims` binary to the release pipeline. Today the
-   release tarball holds `root/`, `scripts/` and `sources/` only.
-4. Make the kserve install retry wait for the webhook Deployment. See
+1. Test the branch again on a CPU-only node and on a GPU node. The last CPU
+   round ran on 2026-09-17, before the move to aim-engine 0.2.6 and
+   aiwb-chart 2.0.4-rc.1. A single-node GPU round passed on 2026-09-28.
+2. Add `token-factory/` and the `token-factory` binary to the release
+   pipeline. Today the release tarball holds `root/`, `scripts/` and
+   `sources/` only.
+3. Make the kserve install retry wait for the webhook Deployment. See
    [Open items](#open-items). A cold single node fails the first install.
-5. Give step 8 of `tests/smoke.sh` a namespace list, so that `just
+4. Give step 8 of `tests/smoke.sh` a namespace list, so that `just
    smoke-gpu` passes on a GPU cluster.
-6. Merge the GPU detection fixes of `spur-devices`. ROCm/spur#927 ignores the
-   CDI specs of DRA drivers, and ROCm/spur#942 decodes CPX partitions to the
-   parent PCI device. `install` and
-   `validate` read the GPUs of each node from Spur for the profile warning, so
-   a wrong GPU count or model gives a wrong warning.
-7. Merge the raft pull requests of `spurctld` before a test of a Spur
-   controller with high availability: ROCm/spur#806, #810, #843, #844 and
-   #785.
-8. Copy `ghcr.io/silogen/aim-dummy` to `amdenterpriseai`.
-9. Send the requests to the aim-engine team as one issue: the GPU activity
+5. Copy `ghcr.io/silogen/aim-dummy` to `amdenterpriseai`.
+6. Send the requests to the aim-engine team as one issue: the GPU activity
    call in its own try block, the node affinity of the CPU detector, a value
    that stops the Gateway and HTTPRoute watch, and a cache access mode that
    follows `caching.mode: Dedicated`.
-10. Send the requests to the AIWB team as one issue: a switch that stops the
-    `OpenTelemetryCollector` object, an optional reference to
-    `minio-credentials`, and the rename of the `keycloak` values block to
-    `oidc`.
-11. A profile override file for the plugin, `--values <file>`.
-12. Tell the core team that ai-gateway-discovery closes the model routes of
-    a namespace only in the last step of its reconcile. When an earlier step
-    fails, for example the `InferencePool` or the `AIGatewayRoute`, the
-    `workloads-extauth` policy is not made and the routes stay open. See
-    [ADR 0007](adr/0007-dex-token-on-the-model-routes-of-the-demo.md).
-13. Document the Spur node settings for a node with a public address, and
-    use ROCm/spur-toolkit for the node install. `spurctld` and `spurd` listen
-    on every interface, and `docs/spur-node-setup.md` sets
-    `[auth] plugin = "none"`, so any host that reaches ports 6817, 6818 and
-    6821 can run work as root. The toolkit gives systemd units and native
-    auth with `spur_auth_mode: required`, but no listen address and no
-    firewall. Ask upstream for a listen address variable.
-14. Send the request for parallel image pulls to ROCm/spur as one issue. Do
-    not open it before the team agrees. See
-    [Request for parallel image pulls in k0s](#request-for-parallel-image-pulls-in-k0s).
-
-## Request for parallel image pulls in k0s
-
-This is the text of the issue for ROCm/spur. It is not open.
-
-> **Title:** Let `spur k8s up` set parallel image pulls in the k0s kubelet
->
-> k0s keeps the kubelet default `serializeImagePulls: true`, so the kubelet
-> of a node pulls one image at a time. On a cold GPU node, the discovery pods
-> of an AIM catalog pull about 250 GB of model images. A small image that a
-> later package needs, for example `postgres:17-alpine`, waits behind that
-> queue for more than 10 minutes, and the install times out.
->
-> Spur has no setting for the kubelet configuration of k0s
-> (`crates/spur-core/src/k0s.rs`, `config.rs`). Please add a setting in
-> `spur.conf`, for example:
->
-> ```toml
-> [k8s.kubelet]
-> serialize_image_pulls = false
-> max_parallel_image_pulls = 4
-> ```
->
-> `spurctld` writes the values into the worker profile of the k0s
-> configuration (`spec.workerProfiles[].values`), as the kubelet fields
-> `serializeImagePulls` and `maxParallelImagePulls`. Keep the kubelet
-> default when the setting is absent.
->
-> spur-aims now waits while a pull makes progress, so the install passes
-> without this setting, but it takes longer.
+7. Send the requests to the AIWB team as one issue: a switch that stops the
+   `OpenTelemetryCollector` object, an optional reference to
+   `minio-credentials`, and the rename of the `keycloak` values block to
+   `oidc`.
+8. A profile override file for the installer, `--values <file>`.
+9. Tell the core team that ai-gateway-discovery closes the model routes of
+   a namespace only in the last step of its reconcile. When an earlier step
+   fails, for example the `InferencePool` or the `AIGatewayRoute`, the
+   `workloads-extauth` policy is not made and the routes stay open. See
+   [ADR 0007](adr/0007-dex-token-on-the-model-routes-of-the-demo.md).
 
 ## Open items
 
+- The kubelet of k0s keeps the default `serializeImagePulls: true`, so a
+  node pulls one image at a time. On a cold GPU node, the discovery pods of an
+  AIM catalog pull about 250 GB of model images, and a small image that a
+  later package needs, for example `postgres:17-alpine`, waits behind that
+  queue for more than 10 minutes. The installer waits while a pull makes
+  progress, so the install passes, but it takes longer. A cluster that sets
+  `serializeImagePulls: false` in its kubelet configuration installs faster.
 - The kserve package fails on a cold single node. The install retry of
   `helmops.go` gives three attempts 20 seconds apart, and the webhook of the
   release needs longer when the image still pulls. A second run of the
@@ -110,7 +64,7 @@ This is the text of the issue for ROCm/spur. It is not open.
   Ask the aim-engine team for the node affinity.
 - The accelerator detector images live in `amdenterpriseai` and the chart
   ships an empty `imagePullSecrets`. The images are public today, so a pull
-  Secret only lifts the rate limit of an anonymous pull. A Spur package that
+  Secret only lifts the rate limit of an anonymous pull. A package that
   makes registry Secrets from one place would remove the manual step when a
   registry does need credentials.
 - The `absence of components` step of `tests/smoke.sh` holds every Pod of the
@@ -125,9 +79,8 @@ This is the text of the issue for ROCm/spur. It is not open.
   of `default` discovers every Instinct model, and each discovery pod pulls a
   model image of about 10 GiB. On a CPU-only node with a 96 GiB disk the worker
   pulled about 80 GiB in 25 minutes, and the uninstall then timed out in the
-  pre-delete hook of `amd-gpu-operator`. The `install` warning must name the
-  image pulls, and the discovery pods must not pull an image on a node with
-  no GPU.
+  pre-delete hook of `amd-gpu-operator`. The discovery pods must not pull an
+  image on a node with no GPU.
 - `aim-catalog` does not remove the pods of its discovery Jobs. Ten minutes
   after an install, `aim-system` held 160 `Succeeded` pods. Ask the
   aim-engine team for `ttlSecondsAfterFinished` on the Job.
@@ -140,8 +93,6 @@ This is the text of the issue for ROCm/spur. It is not open.
   that stays ships the same name in its chart, also when nothing that stays
   uses the API group. The CRDs go later with the base profile. Make the
   decision from the live owners, not from the chart names.
-- The warning for a GPU that is not Instinct is not tested on a node with a
-  Radeon card. Only the table test of `kube_test.go` checks it.
 - `tests/aimservice-dummy.yaml` stays on the deprecated v1alpha1 AIMService.
   v1alpha2 rejects `spec.template`, so it cannot set `allowUnoptimized`, and
   the profile pipeline has no `model.custom` shortcut. The move needs a
@@ -156,18 +107,17 @@ This is the text of the issue for ROCm/spur. It is not open.
   features of the test VM are known.
 - Copy `ghcr.io/silogen/aim-dummy` to `amdenterpriseai`, so that the smoke test
   does not depend on a silogen image. The image is public today.
-- One source of truth for the versions of the ArgoCD path and the Spur path.
+- One source of truth for the versions of the ArgoCD path and the
+  token-factory path.
   Today `tests/check-version-drift.sh` compares them.
-- Add `spur/` to the release tarball.
+- Add `token-factory/` to the release tarball.
 - An air-gapped install with vendored charts. This is partly done. The
-  `spur-aims` binary holds every chart of its release.
-  `docs/airgap/hauler.sh --profile` packs the charts and images of one Spur
+  `token-factory` binary holds every chart of its release.
+  `docs/airgap/hauler.sh --profile` packs the charts and images of one
   profile, and `dehauler.sh` applies them. No one has tested this end to end
-  with `spur aims install`.
-- A profile override file for the plugin, `--values <file>`.
+  with `token-factory install`.
+- A profile override file for the installer, `--values <file>`.
 - An upgrade test with two published chart versions.
-- High availability of the Spur controller. The raft pull requests of
-  `spurctld` are open: ROCm/spur#806, #810, #843, #844 and #785.
 - Remove `docs/manual_helm_install/aiwb-standalone`. EAI-8674 tracks this.
 - Persistent storage for Dex, so that a restart of the Dex Pod does not make
   every token of `just show-token-demo` invalid. The `kubernetes` storage of Dex
@@ -212,11 +162,9 @@ This is the text of the issue for ROCm/spur. It is not open.
   token. `just show-token-demo` prints a token that is valid for 7 days, and
   a curl example. Tested on a GPU node on 2026-09-28: 401 without a token or
   with a wrong token, 200 with a token, and `just smoke-ui` passes.
-- Pod traffic between the nodes of a Spur Kubernetes cluster on OCI. An OCI
-  VNIC drops a packet whose source address is a pod address, so kube-router
-  must run in full overlay mode. ROCm/spur#861, merged on 2026-09-18, makes
-  `spurctld` run kube-router in full overlay mode and pins its CIDRs. The
-  issue was ROCm/spur#852. With a Spur build older than that change, edit the
+- Pod traffic between the nodes of a k0s cluster on OCI. An OCI VNIC drops a
+  packet whose source address is a pod address, so kube-router must run in
+  full overlay mode. On a k0s cluster whose kube-router does not, edit the
   kube-router manifest on the control-plane node. k0s applies the edit within
   a minute:
 
@@ -224,13 +172,3 @@ This is the text of the issue for ROCm/spur. It is not open.
   sudo sed -i 's|- "--run-router=true"|- "--run-router=true"\n        - "--overlay-type=full"\n        - "--enable-overlay=true"|' \
     /var/lib/k0s/manifests/kuberouter/kube-router.yaml
   ```
-
-- The tests of a Spur Kubernetes cluster found these faults in Spur. The fixes
-  merged on 2026-09-18 or later:
-  - ROCm/spur#854 makes `spur k8s` fail fast when the controller does not
-    answer.
-  - ROCm/spur#851 mounts `spur.conf` from a Secret.
-  - ROCm/spur#809 recovers a node that the controller forgot.
-  - ROCm/spur#808 keeps the cancel of a deleted SpurJob.
-  - ROCm/spur#807 gives resolvable pod names to `SPUR_PEER_NODES`.
-  - ROCm/spur#784 keeps the node record when its agent stops.

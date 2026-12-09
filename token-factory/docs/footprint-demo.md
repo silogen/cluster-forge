@@ -1,7 +1,7 @@
 # Footprint of the demo profile
 
 Measured on 2026-09-11 on one CPU-only node, an OCI VM, 16 vCPU and 94 GiB memory, with
-a single-node Spur k0s cluster, k0s v1.36.2, and its local-path StorageClass.
+a single-node k0s cluster, k0s v1.36.2, and its local-path StorageClass.
 The profile is `inference-demo` (now `demo-cpu`), which holds every package of
 `inference` (now `default-cpu`) and adds the gateway, PostgreSQL, Dex and AIWB. The
 gateway is a `ClusterIP` Service with the node address in `externalIPs`, so
@@ -80,13 +80,13 @@ size, because the AIWB chart sets `pvcHeadroomPercent: 100`.
 
 ## What the measurement covers
 
-`spur/tests/smoke-ui.sh` passed on this installation: the OIDC discovery
+`token-factory/tests/smoke-ui.sh` passed on this installation: the OIDC discovery
 document of Dex answers, a password grant gives a token, the AIWB API lists
 the model catalog, the UI answers and sends the login to Dex, the dummy
 AIMService becomes Ready in the `workbench` namespace, the API lists it, and
 a chat completion answers through
 `https://workloads.<domain>/workbench/<workload-id>/v1/chat/completions`.
-`NAMESPACE=workbench spur/tests/smoke.sh` passed as well.
+`NAMESPACE=workbench token-factory/tests/smoke.sh` passed as well.
 
 The browser login was driven with curl on the node: the UI sends the browser
 to `https://auth.<domain>/auth`, Dex shows its login form, the callback of

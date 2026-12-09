@@ -1,10 +1,9 @@
-# AIMs in a Spur k0s Kubernetes cluster
+# Token Factory
 
-This path installs a minimal cluster-forge on a Spur Kubernetes cluster, the
-k0s cluster that Spur manages, or on another Kubernetes cluster that already
-exists. The `spur aims` plugin does the install: one Helm release per
-package, with the Helm library, from the charts inside the binary. It does not
-install ArgoCD, Gitea or OpenBao.
+This path installs a minimal cluster-forge on a Kubernetes cluster that
+already exists. The `token-factory` installer does the install: one Helm
+release per package, with the Helm library, from the charts inside the binary.
+It does not install ArgoCD, Gitea or OpenBao.
 
 There are four profiles:
 
@@ -26,16 +25,15 @@ This path runs beside the ArgoCD path in `root/`. It does not replace it.
 
 ## Prerequisites
 
-- A Kubernetes cluster and a cluster-admin kubeconfig, or a Spur cluster that
-  gives one.
+- A Kubernetes cluster and a cluster-admin kubeconfig.
 - A default StorageClass with dynamic provisioning.
 - No tool on the node. The build of the binary needs `just`, `go` and, once,
   `helm` with the network. The test scripts need `kubectl`, `helm`, `yq` v4
   and `jq`.
 
-The `just` commands in this document run in the `spur` directory. From the
-root of the repository, use `just spur/<command>`. `just --list` shows every
-command.
+The `just` commands in this document run in the `token-factory` directory.
+From the root of the repository, use `just token-factory/<command>`.
+`just --list` shows every command.
 
 ### Storage and routing
 
@@ -51,10 +49,10 @@ it.
 
 ## Install
 
-Build the binary once, see [spur-aims/README.md](spur-aims/README.md):
+Build the binary once, see [installer/README.md](installer/README.md):
 
 ```bash
-# See spur-aims/README.md for troubleshooting if errors are encountered
+# See installer/README.md for troubleshooting if errors are encountered
 just all
 ```
 
@@ -66,8 +64,8 @@ just install            # default, on AMD Instinct GPUs
 just install --no-gpu   # default-cpu
 ```
 
-On a Spur cluster, `spur aims install` does the same and finds the
-kubeconfig itself. See [Install on a Spur k0s cluster](#install-on-a-spur-k0s-cluster).
+`just install` runs `installer/token-factory install`. See
+[The installer](#the-installer) for every command.
 
 ## The demo profile
 
@@ -175,71 +173,45 @@ ingress-nginx, collides with it. Disable that ingress controller, or use
 The `aiwb-demo-secrets` package makes every Secret that AIWB, Dex and
 PostgreSQL read. It makes each password once and reads it back with `lookup`
 on the next run, so an upgrade does not rotate it. `lookup` gives nothing
-under `helm template` and under ArgoCD, so the package works with the plugin
-only.
+under `helm template` and under ArgoCD, so the package works with the
+installer only.
 
 This is the package to replace with your own secret management. The
 `secrets.demo` capability probe looks for the Secrets themselves, so when they
 already exist the package can leave the profile.
 
-## Install on a Spur k0s cluster
+## The installer
 
-[Set up one node for a Spur Kubernetes cluster](docs/spur-node-setup.md) gives every step
-from a node that runs nothing to a profile that serves a model. In short:
-
-1. Build `spurctld`, `spurd`, `spur` and `spur-aims`, and install them in
-   `/usr/local/bin` on the node.
-2. Write `/etc/spur/spur.conf` with `cluster_name`, a `[[partitions]]` block
-   and a `[cluster]` block that has `enabled = true`,
-   `allow_admin_kubeconfig = true` and a `local_path_dir` on the big disk.
-3. Let the k0s pod and service networks through the host firewall.
-4. Bind-mount a k0s data directory on the big disk to `/var/lib/k0s`.
-5. Start `spurctld`, then `spurd --address <node private ip>`.
-6. As root: `spur k8s install-k0s`, then `spur k8s up`. Wait until the node is
-   `Ready` and `local-path` is the default StorageClass.
-7. `spur aims install --smoke-test`.
-
-The rest of this section describes the plugin.
-
-`spur aims` does the whole install on a Spur cluster that runs Kubernetes
-from `spur k8s up`. It is a Spur CLI plugin. Put it on `PATH` under the name
-`spur-aims`, and `spur aims ...` runs it. `spur aims` needs a `spur` build that
-has the plugin mechanism, see [Spur CLI plugins](docs/spur-cli-plugins.md).
-`spur-aims ...` works with every `spur` build.
-
-The binary contains every chart, profile and capability probe of its release,
-so the node needs no tool and no access to GitHub. Build it with `just all`
-(see `spur-aims/README.md`) and copy it to the node:
+The `token-factory` binary contains every chart, profile and capability probe
+of its release, so the machine that runs it needs no tool and no access to
+GitHub. Build it with `just all` (see `installer/README.md`). Copy
+`installer/token-factory` to a machine that reaches the cluster:
 
 ```bash
-just node-install ubuntu@<node>
-ssh ubuntu@<node> 'spur aims install'
-ssh ubuntu@<node> 'spur aims install demo --var domain=<node-ip>.nip.io \
-  --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node-ip>'
+export KUBECONFIG=/path/to/admin.kubeconfig
+token-factory install
+token-factory install demo --var domain=<node-ip>.nip.io \
+  --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node-ip>
 ```
 
 | Command | What it does |
 |---|---|
-| `spur aims list` | The profiles of this plugin release. |
-| `spur aims install [<profile>]` | Install the profile, `default` when the name is blank. `--var name=value` per profile variable. `--no-gpu` adds `-cpu` to the name. `--smoke-test` deploys a test model after the install. `--pull-secret <file>` makes the image pull Secret from a docker config JSON. |
-| `spur aims validate [<profile>]` | The capability check of `install`, with nothing installed. Takes the same name rules and variables. |
-| `spur aims status` | The install record and the live capability probes. |
-| `spur aims uninstall [<profile>]` | Show what goes, ask, then remove the packages of the profile. A blank name is every recorded profile. `--yes` skips the question, `--keep-data` keeps the PVCs and the CRDs. |
-| `spur aims version` | The ref that the binary was built from. |
+| `token-factory list` | The profiles of this installer release. |
+| `token-factory install [<profile>]` | Install the profile, `default` when the name is blank. `--var name=value` per profile variable. `--no-gpu` adds `-cpu` to the name. `--smoke-test` deploys a test model after the install. `--pull-secret <file>` makes the image pull Secret from a docker config JSON. |
+| `token-factory validate [<profile>]` | The capability check of `install`, with nothing installed. Takes the same name rules and variables. |
+| `token-factory status` | The install record and the live capability probes. |
+| `token-factory uninstall [<profile>]` | Show what goes, ask, then remove the packages of the profile. A blank name is every recorded profile. `--yes` skips the question, `--keep-data` keeps the PVCs and the CRDs. |
+| `token-factory version` | The ref that the binary was built from. |
 
 There is no `upgrade`. An upgrade is an `install` from a newer build.
 
-The plugin does not fill in a profile variable. `install demo` without
-`--var domain=` stops with an error. On a k0s cluster that has no load
-balancer, give all three variables as in the example above.
+The installer does not fill in a profile variable. `install demo` without
+`--var domain=` stops with an error. On a cluster that has no load balancer,
+give all three variables as in the example above.
 
-The plugin never selects a profile on its own. `install` and `validate` ask
-Spur for the GPU of every node and print a warning when the profile and the
-GPUs do not go together: a `-cpu` profile on a cluster with AMD Instinct
-GPUs, a GPU profile on a cluster with no GPU, or a GPU that is not Instinct.
-The GPU profile supports Instinct only. On a node with another AMD GPU, use
-the `-cpu` profile. The warning never changes the name and never stops the
-command.
+The installer never selects a profile on its own. The GPU profile supports
+AMD Instinct GPUs only. On a cluster with no GPU, or on a node with another
+AMD GPU, use the `-cpu` profile.
 
 Every install writes the profile, the ref, the time and the variables into the
 ConfigMap `install-record` in the namespace `aims-system`. `uninstall`
@@ -247,25 +219,15 @@ reads it. When another recorded profile also contains a package, the package
 stays on the cluster. So `uninstall demo` on a cluster that also has `default`
 keeps the base packages.
 
-Spur's k0s gives local-path-provisioner as the default StorageClass. The
-default `spur k8s kubeconfig` is namespace-scoped, so it is not enough. The
-plugin asks Spur for the admin kubeconfig, which needs
-`allow_admin_kubeconfig = true` in the `[cluster]` section of `spur.conf`. On
-the control-plane node it falls back to `sudo k0s kubeconfig admin`.
-`--kubeconfig <path>` and `KUBECONFIG` win over both. Without them the order
-is: Spur, Spur under `sudo -n`, then `sudo -n k0s kubeconfig admin`.
-
-A Spur cluster with more than one node needs pod traffic between the nodes.
-On OCI, kube-router must run in full overlay mode. Spur does this since
-ROCm/spur#861. For an older Spur build, see
-[Future work](docs/future-work.md#done) for the workaround.
+The installer needs a cluster-admin kubeconfig. `--kubeconfig <path>` gives
+it, and without that option the installer uses `KUBECONFIG`.
 
 ## Validate
 
 ```bash
-spur aims validate                     # default
-spur aims validate --no-gpu            # default-cpu
-spur aims validate demo --var domain=demo.example.com
+token-factory validate                     # default
+token-factory validate --no-gpu            # default-cpu
+token-factory validate demo --var domain=demo.example.com
 ```
 
 `validate` needs the same `--var` values as `install`, so a missing variable
@@ -273,15 +235,15 @@ shows before anything installs.
 
 Validation runs before every install. For each `requires` entry of a package,
 a package earlier in the profile or a cluster probe of `capabilities.yaml` must
-give the capability. The plugin stops at the first miss and names the
+give the capability. The installer stops at the first miss and names the
 capability and the packages that give it.
 
 ## Remove
 
 ```bash
-spur aims uninstall demo               # shows the plan, asks, keeps the CRDs of default
-spur aims uninstall demo --keep-data   # also keeps the PVCs and the CRDs of demo
-spur aims uninstall --yes              # every recorded profile, no question
+token-factory uninstall demo               # shows the plan, asks, keeps the CRDs of default
+token-factory uninstall demo --keep-data   # also keeps the PVCs and the CRDs of demo
+token-factory uninstall --yes              # every recorded profile, no question
 ```
 
 `uninstall` removes the packages of the profile in reverse install order. It
@@ -291,20 +253,22 @@ the first removal it prints, for every profile of the run, what goes, what
 stays, what is not installed, and the namespaces that the purge deletes with
 their PVCs. Then it asks `Remove? [y/N]`. `--yes` skips the question. When
 stdin is not a terminal and `--yes` is absent, the command refuses.
+When a delete fails, `uninstall` continues with the next item and shows all
+errors at the end. The install record keeps the profile, so a second
+`uninstall` tries again.
 
 A blank name removes every recorded profile, a profile that extends another
 recorded profile before its base.
 
 `uninstall` refuses to remove a package that another installed package needs.
 An install run never removes anything. A package that you take out of the
-profile stays installed until you call `uninstall`. The plugin removes
+profile stays installed until you call `uninstall`. The installer removes
 profiles, not single packages. To add and remove an optional package, put it
 in a profile that extends the installed one, as `test-s3` does. Then uninstall
 that profile.
 
-`uninstall` does not remove the k0s cluster or Spur. To remove them, follow
-[Uninstalling Spur](https://github.com/ROCm/spur/blob/main/docs/deployment/uninstalling.rst#remove-the-spur-managed-k0s-cluster),
-and then delete the `spur-aims` binary.
+`uninstall` does not remove the Kubernetes cluster. To remove the installer,
+delete the `token-factory` binary.
 
 ## Upgrade
 
@@ -409,7 +373,7 @@ A package is a directory under `packages/` with four files:
 One package installs as one Helm release in one namespace. Add a new
 capability name to `capabilities.yaml` together with a probe that tells if the
 cluster already gives it, and the same probe as Go code in
-`spur-aims/probes.go`.
+`installer/probes.go`.
 
 ### How to write a profile
 
@@ -466,8 +430,5 @@ notes: |
 - [The demo slide](docs/slide-demo.md)
 - [The minimal install slide](docs/slide-minimal-install.md)
 - [Architecture decision records](docs/adr/)
-- [Test plan: spur-aims on CPU-only nodes](docs/test-plan-cpu-node.md)
-- [Set up one node for a Spur Kubernetes cluster](docs/spur-node-setup.md)
-- [Manual steps of a single-node GPU test](docs/manual-steps-single-node-gpu.md)
-- [Spur CLI plugins](docs/spur-cli-plugins.md)
+- [Test plan: token-factory on CPU-only nodes](docs/test-plan-cpu-node.md)
 - [Future work](docs/future-work.md)

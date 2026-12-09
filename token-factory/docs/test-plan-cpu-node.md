@@ -1,88 +1,71 @@
-# Test plan: spur-aims on CPU-only nodes
+# Test plan: token-factory on CPU-only nodes
 
-The repeatable CPU test round of the `spur aims` plugin. It applies to any
-node with no GPU: a cloud VM, a bare-metal server or a local VM. It needs no
-cluster-bloom. The GPU path is in
-[Set up one node for a Spur Kubernetes cluster](spur-node-setup.md), and the open
-results of both are in [Future work](future-work.md).
+The repeatable CPU test round of the `token-factory` installer. It applies to
+any node with no GPU: a cloud VM, a bare-metal server or a local VM. The open
+results are in [Future work](future-work.md).
 
-Any Spur cluster with k0s is sufficient. On Kaytoo VMs, the
-`spur-kaytoo-cluster` skill makes one. This page adds only what the
-`spur-aims` test needs on top of the cluster.
+Any Kubernetes cluster with a cluster-admin kubeconfig and a default
+StorageClass is sufficient, for example a cluster that cluster-bloom made on
+Kaytoo VMs. This page adds only what the `token-factory` test needs on top of
+the cluster.
 
 ## 1. The cluster
 
-Two nodes are enough: one becomes the k0s control plane, the other the worker.
-Run the test from the **worker**, because that is the node that must find the
-admin kubeconfig through `sudo -n spur k8s kubeconfig --admin`.
+One node is enough. Two nodes, one control plane and one worker, also test
+the pod traffic between nodes.
 
 Points that cost time when they are missed:
 
-- Open the firewall between the nodes before the daemons start. For example,
+- Open the firewall between the nodes before the cluster starts. For example,
   the OCI image rejects everything but SSH.
-- On a cloud network that drops packets with pod addresses, such as OCI,
-  kube-router must run in full overlay mode. Spur does this since
-  ROCm/spur#861. With an older Spur build, edit the kube-router manifest, see
-  [Future work](future-work.md#done). Without it, pod-to-pod packets between
-  the nodes are lost and the install stops in unrelated places.
-- Put `allow_admin_kubeconfig = true` in the `[cluster]` section of
-  `/etc/spur/spur.conf` on every node, before `spurctld` starts. The newer
-  Spur builds refuse `spur k8s kubeconfig --admin` over RPC without it, and
-  the worker holds no `k0s` admin file, so every plugin command fails on the
-  driver node.
-- A `spurd` that starts against a follower can end with `registration failed:
-  not the Raft leader`. It does not retry. Start it again; the second try
-  registers. Check with `spur nodes` that both hostnames are there before
-  `spur k8s up`.
-- A fresh node may hold no `kubectl`. `spur aims` does not need one, but a test that
-  looks at pods does. Install it on the driver node, or read the cluster from
-  the control-plane node with `sudo k0s kubectl`.
+- On a cloud network that drops packets with pod addresses, such as OCI, the
+  CNI must send pod traffic between the nodes in an overlay. Without it,
+  pod-to-pod packets between the nodes are lost and the install stops in
+  unrelated places.
+- A fresh node may hold no `kubectl`. `token-factory` does not need one, but a
+  test that looks at pods does. Install it on the driver node.
 
 ## 2. The binary
 
-Build `spur-aims` from the branch under test and copy it to the driver
-node:
+Build `token-factory` from the branch under test and copy it to the driver
+node, the machine that has the kubeconfig:
 
 ```bash
-just spur/all <branch>
-scp spur/spur-aims/spur-aims <user>@<driver node>:/tmp/
-ssh <user>@<driver node> 'sudo install -m755 /tmp/spur-aims /usr/local/bin/'
+just token-factory/all <branch>
+scp token-factory/installer/token-factory <user>@<driver node>:/tmp/
+ssh <user>@<driver node> 'sudo install -m755 /tmp/token-factory /usr/local/bin/'
 ```
 
-`spur aims version` must answer with the ref that `all` got.
+`token-factory version` must answer with the ref that `all` got. On the driver
+node, set `KUBECONFIG` or give `--kubeconfig` to every command.
 
 ## 3. The round
 
 The nodes have no GPU, so the round uses the `-cpu` profiles through `--no-gpu`.
 
 ```bash
-spur aims list
-spur aims install                  # warns: no GPU, the default profile installs the GPU operator
-spur aims uninstall --yes
-spur aims validate --no-gpu        # validates default-cpu
-spur aims validate demo --no-gpu --var domain=<ip>.nip.io   # validates demo-cpu
-spur aims install --no-gpu --smoke-test
-spur aims status
-spur aims install demo --no-gpu --var domain=<ip>.nip.io \
+token-factory list
+token-factory validate --no-gpu        # validates default-cpu
+token-factory validate demo --no-gpu --var domain=<ip>.nip.io   # validates demo-cpu
+token-factory install --no-gpu --smoke-test
+token-factory status
+token-factory install demo --no-gpu --var domain=<ip>.nip.io \
                     --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node ip>
-spur aims uninstall demo-cpu --yes     # the base profile and its CRDs must stay
-spur aims uninstall                    # shows the plan and asks; answer n, then y
-spur aims status                       # no profile is recorded
+token-factory uninstall demo-cpu --yes     # the base profile and its CRDs must stay
+token-factory uninstall                    # shows the plan and asks; answer n, then y
+token-factory status                       # no profile is recorded
 ```
 
 With no load balancer, give `gatewayServiceType=ClusterIP` and
 `gatewayExternalIP=<node private ip>`. The domain only has to resolve for a
 browser test; `<private ip>.nip.io` is enough for an install.
 
+Do not install `default` without `--no-gpu` on a CPU node. It pulls about
+80 GiB of Instinct model images through the catalog discovery pods and fills
+the disk, see [Open items](future-work.md#open-items).
+
 Checks of the round:
 
-- `install` with no name and no `--no-gpu` prints the warning that Spur
-  reports no GPU and that the profile installs the GPU operator. Prefer
-  `validate` for this check: an install of `default` on a CPU node pulls about
-  80 GiB of Instinct model images through the catalog discovery pods and
-  fills the disk, see [Open items](future-work.md#open-items). If it ran, remove it again before the
-  CPU round, and `spur k8s down --reset` then `spur k8s up` when the disk is
-  full.
 - After `install demo --no-gpu`, `aim-system` holds no accelerator detector
   DaemonSet: the `-cpu` profiles turn it off, because they hold no
   node-feature-discovery to read its result. See
@@ -93,25 +76,21 @@ Checks of the round:
   deployed model.
 - `uninstall` with no name and no `--yes` shows the plan and asks. After `n`
   nothing went away; after `y`, `status` reports no profile.
-- On a node with a Radeon card, when one is available: `spur show node` shows
-  a `gpu:` type that is not `mi` plus digits, and both `validate` and
-  `validate --no-gpu` print the warning that names the node and the type.
-  When no such node is available, the table test of `kube_test.go` is the
-  only check, and [Open items](future-work.md#open-items) says so.
 
 `uninstall` asks `Remove? [y/N]` on a terminal. `--yes` skips the question,
 and a run whose stdin is not a terminal needs it.
 
 Error paths to try in the same round: a missing `--var`, an unknown profile,
-`install --no-gpu` over an installed `default` (it must refuse and name the
-shared packages), `install default-cpu --no-gpu` (refused, the name already
-ends with `-cpu`), and `spur plugin list` with a shadowing binary.
+a command with no `--kubeconfig` and no `KUBECONFIG`, `install --no-gpu` over
+an installed `default` (it must refuse and name the shared packages), and
+`install default-cpu --no-gpu` (refused, the name already ends with `-cpu`).
 
 ## 4. A chart that is not released yet
 
 The binary holds the charts, so a chart fix in silogen/core reaches a test only
-after the chart is packaged into `spur/packages/<name>/charts/`. Do this in a
-copy of `spur/`, never in the branch, unless the chart is a released one.
+after the chart is packaged into `token-factory/packages/<name>/charts/`. Do
+this in a copy of `token-factory/`, never in the branch, unless the chart is a
+released one.
 
 ```bash
 # 1. A worktree of core with the branches of the pull requests merged.
@@ -125,18 +104,18 @@ yq -i '(.. | select(tag == "!!map" and has("tag") and .tag == "")) |= .tag = "<i
 yq -i '.name = .name + "-chart"' Chart.yaml
 helm package .
 
-# 3. Vendor it into a copy of spur, with the dependency version of the package.
-cp -r spur /tmp/silo-test/spur
-cp /tmp/pkg/<chart>-<ver>.tgz /tmp/silo-test/spur/packages/<name>/charts/
-rm /tmp/silo-test/spur/packages/<name>/charts/<old>.tgz
-yq -i '.dependencies[0].version = "<ver>"' /tmp/silo-test/spur/packages/<name>/{Chart.yaml,Chart.lock}
+# 3. Vendor it into a copy of token-factory, with the dependency version of the package.
+cp -r token-factory /tmp/silo-test/token-factory
+cp /tmp/pkg/<chart>-<ver>.tgz /tmp/silo-test/token-factory/packages/<name>/charts/
+rm /tmp/silo-test/token-factory/packages/<name>/charts/<old>.tgz
+yq -i '.dependencies[0].version = "<ver>"' /tmp/silo-test/token-factory/packages/<name>/{Chart.yaml,Chart.lock}
 ```
 
 Then build the assets by hand, because `just assets` runs `helm dependency
 build`, which tries to pull the vendored chart from the registry again:
 
 ```bash
-cd /tmp/silo-test/spur/spur-aims
+cd /tmp/silo-test/token-factory/installer
 rm -rf assets && mkdir -p assets/tests
 cp ../capabilities.yaml assets/ && cp -r ../profiles assets/profiles && cp -r ../packages assets/packages
 cp ../tests/aimservice-dummy.yaml assets/tests/

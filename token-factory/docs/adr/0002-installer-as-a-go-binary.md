@@ -3,22 +3,22 @@ status: accepted
 date: 2026-09-15
 ---
 
-# Ship spur-aims as one Go binary with the charts inside it
+# Ship the installer as one Go binary with the charts inside it
 
-The first plugin was a bash wrapper around a `bootstrap.sh` script. It needed
+The first installer was a bash wrapper around a `bootstrap.sh` script. It needed
 `helm`, `kubectl`, `yq` v4, `jq` and `git` on the node, and it cloned
 cluster-forge from GitHub for the ref it installs. An operator node behind a
 proxy, or a node with no package manager access, cannot do either. The tool
 check and `--install-tools` were the answer, and they made the first minutes of
 an install a tool install.
 
-`spur-aims` is a Go binary in `spur/spur-aims/`. `go:embed` puts the
+`token-factory` is a Go binary in `token-factory/installer/`. `go:embed` puts the
 profiles, the package metadata, the capability list and every Helm chart of the
 release inside it. It installs with the Helm SDK and talks to the cluster with
 client-go, so the node needs no tool and no access to GitHub. The only network
 need left is the image pull of the cluster itself.
 
-The commands, the install record and the kubeconfig lookup chain are those of
+The commands, the install record and the kubeconfig lookup are those of
 the bash build. The bash build is gone: two implementations of the same
 install means that one of them decays without anybody seeing it.
 
@@ -45,6 +45,6 @@ install means that one of them decays without anybody seeing it.
   which documents the probe and lets a test script run one by hand, and as Go
   code in `probes.go`. A test holds the two lists to the same names.
 - A chart change reaches an operator only after a new binary is built. The
-  release of `spur-aims` is therefore a cluster-forge release.
+  release of `token-factory` is therefore a cluster-forge release.
 - The tests that need no cluster are Go tests, because a stub `helm` or
   `kubectl` on `PATH` never runs under the binary.
