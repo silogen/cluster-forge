@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gpuaas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+---
+# Namespace rights only: vNode and host state in ConfigMaps, the users Secret,
+# and the VirtualMachines of the vNodes.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gpuaas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, create, update, delete]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ .Values.usersSecret | quote }}]
+    verbs: [get]
+  {{- if eq .Values.backend "kubevirt" }}
+  - apiGroups: [kubevirt.io]
+    resources: [virtualmachines]
+    verbs: [get, list, create, delete]
+  - apiGroups: [kubevirt.io]
+    resources: [virtualmachineinstances]
+    verbs: [get, list]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gpuaas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gpuaas
+subjects:
+  - kind: ServiceAccount
+    name: gpuaas
+    namespace: {{ .Release.Namespace }}
+{{- if eq .Values.backend "kubevirt" }}
+---
+# The kubevirt backend reads the GPU hosts from the node list.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gpuaas-{{ .Release.Namespace }}-nodes
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gpuaas-{{ .Release.Namespace }}-nodes
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gpuaas-{{ .Release.Namespace }}-nodes
+subjects:
+  - kind: ServiceAccount
+    name: gpuaas
+    namespace: {{ .Release.Namespace }}
+{{- end }}

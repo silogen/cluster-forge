@@ -406,6 +406,31 @@ apps:
     path: gitea-config
     syncWave: -20
     valuesFile: values.yaml
+  # Optional, opt-in: the GPUaaS vNode API (EAI-10179). It is in no
+  # values_small/medium/large.yaml enabledApps list. Add the name to your own
+  # overlay's enabledApps to install it, and create the users Secret with the
+  # gpuaas-users script. The default backend is the simulator. See
+  # docs/configuration-reference.md.
+  gpuaas:
+    helmParameters:
+      - name: domain
+        value: "{{ .Values.global.domain }}"
+      - name: httpRoute.enabled
+        value: "true"
+    ignoreDifferences:
+      - group: gateway.networking.k8s.io
+        kind: HTTPRoute
+        jqPathExpressions:
+          - .spec.parentRefs[].group
+          - .spec.parentRefs[].kind
+          - .spec.rules[].backendRefs[].group
+          - .spec.rules[].backendRefs[].kind
+          - .spec.rules[].backendRefs[].weight
+          - .spec.rules[].matches[].path
+    namespace: gpuaas
+    path: gpuaas
+    syncWave: 10
+    valuesFile: values.yaml
   kaiwo:
     repoURL: "{{ .Values.ociRegistry.ghcr }}"
     repoVersion: "v0.2.1"

@@ -63,6 +63,34 @@ can both be set: they write different Service fields.
 The Spur `seaweedfs` package sets both values to `false`, because the minimal
 core has no OpenBao, no external-secrets and no gateway.
 
+## `gpuaas` (optional GPUaaS vNode API)
+
+The `gpuaas` app is in no `enabledApps` list. To install it, add `gpuaas` to
+the full `enabledApps` list in your cluster-values overlay. Then create users
+with the `gpuaas-users` script from the service repository. The service refuses
+every request until the `gpuaas-users` Secret has a user.
+
+| Value | Default | Purpose |
+|-------|---------|---------|
+| `image.repository` | `ghcr.io/silogen/gpuaas` | Service image. This is a placeholder until the registry is agreed. |
+| `image.tag` | `0.1.0` | Service image tag. Pin a digest for a release. |
+| `usersSecret` | `gpuaas-users` | Secret that maps each user name to the sha256 digest of the user's token. The chart does not make it. |
+| `reconcileInterval` | `5s` | Time between two reconcile passes. |
+| `backend` | `simulator` | `simulator` makes simulated hosts and vNodes and marks every response as demo. `kubevirt` makes a KubeVirt VirtualMachine for each vNode. |
+| `sizes` | `gpu-1x`, `gpu-8x` | The vNode sizes. The CPU, memory and disk values are test values until the target sizing is agreed. |
+| `simulator.hosts` | 2 hosts with 8 MI300X | The simulated GPU hosts. |
+| `simulator.delay` | `5s` | Time from order to `running` for a simulated vNode. |
+| `kubevirt.hostLabel` | `gpuaas.silogen.ai/host=true` | Label selector for the nodes that are GPU hosts. |
+| `kubevirt.gpusPerHost` | `8` | GPUs for each host when `kubevirt.gpuDeviceName` is empty. |
+| `kubevirt.gpuDeviceName` | `""` | Permitted host device name for GPU passthrough. If empty, the VMs get no GPUs (CPU test mode). |
+| `kubevirt.image` | `quay.io/containerdisks/ubuntu@sha256:ea164c514b308286bdc179b403298efd2d8ae549af518a82a029e1bbb027f3a4` | Guest containerDisk image: Ubuntu 24.04, pinned by digest. |
+| `kubevirt.sshUser` | `ubuntu` | Guest user that gets the SSH key from the order. |
+| `httpRoute.enabled` | `false` | Make an HTTPRoute for `gpuaas.<domain>` on the `https` Gateway. `root/values.yaml` sets it to `true`. |
+
+The `kubevirt` backend needs KubeVirt in the cluster. It also adds a
+ClusterRole that can read nodes. The `simulator` backend needs namespace rights
+only.
+
 ## AI Gateway webhook TLS (prevention vs heal)
 
 Mainline clusters issue the envoy-ai-gateway mutating webhook serving cert via

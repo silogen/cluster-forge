@@ -123,6 +123,9 @@ means standing up a Redis; blueprints or overlays that need it (e.g.
 `root-extras/blueprints/semantic-router`) call this out in their own docs
 rather than have it cost every cluster by default.
 
+**Example**: `gpuaas` (the GPUaaS vNode API) is declared the same way. See
+the `gpuaas` section in `docs/configuration-reference.md`.
+
 ## Bootstrap and GitOps Workflow
 
 ### Bootstrap Process
