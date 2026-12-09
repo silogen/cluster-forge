@@ -230,6 +230,13 @@ sudo env PATH="/usr/local/bin:/var/lib/rancher/rke2/bin:$PATH" \
   ./dehauler.sh /path/to/eai-airgap.tar --confirm
 ```
 
+The profile path packs only the dependency charts of a package, not its own
+templates. Thus the `SecurityPolicy` `workloads-api-key` of the `aiwb`
+package is not on an airgap cluster, and the model routes on
+`workloads.<domain>` answer with no API key.
+`token-factory/scripts/api-key.sh add` stops with "no SecurityPolicy
+workloads-api-key".
+
 The application
 order below follows
 [`root/values-openshift.yaml`](https://github.com/silogen/cluster-forge/blob/main/root/values-openshift.yaml),
