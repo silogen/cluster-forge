@@ -23,6 +23,8 @@ A blank profile name is `default`. `--no-gpu` adds `-cpu` to the name. The
 profile `test-s3` exists for one test only, see [Test](#test).
 
 This path runs beside the ArgoCD path in `root/`. It does not replace it.
+The same profiles can also go to the Argo CD of a site as generated
+Applications, see [Argo CD output](#argo-cd-output).
 
 ## Prerequisites
 
@@ -303,8 +305,9 @@ ingress-nginx, collides with it. Disable that ingress controller, or use
 The `aiwb-demo-secrets` package makes every Secret that AIWB, Dex and
 PostgreSQL read. It makes each password once and reads it back with `lookup`
 on the next run, so an upgrade does not rotate it. `lookup` gives nothing
-under `helm template` and under ArgoCD, so the package works with the
-installer only.
+under `helm template` and under Argo CD, so the package works with the
+installer only. The Argo CD output leaves it out, see
+[Argo CD output](#argo-cd-output).
 
 This is the package to replace with your own secret management. The
 `secrets.demo` capability probe looks for the Secrets themselves, so when they
@@ -328,8 +331,9 @@ token-factory install token-factory --var domain=<node-ip>.nip.io \
 | Command | What it does |
 |---|---|
 | `token-factory list` | The profiles of this installer release. |
-| `token-factory install [<profile>]` | Install the profile, `default` when the name is blank. `--var name=value` per profile variable. `--no-gpu` adds `-cpu` to the name. `--smoke-test` deploys a test model after the install. `--pull-secret <file>` makes the image pull Secret from a docker config JSON. |
+| `token-factory install [<profile>]` | Install the profile, `default` when the name is blank. `--var name=value` per profile variable. `--no-gpu` adds `-cpu` to the name. `--smoke-test` deploys a test model after the install. `--pull-secret <file>` makes the image pull Secret from a docker config JSON. `--only <package>` installs one package of the profile. |
 | `token-factory validate [<profile>]` | The capability check of `install`, with nothing installed. Takes the same name rules and variables. |
+| `token-factory argocd [<profile>]` | Print one parent Argo CD Application of the profile. See [Argo CD output](#argo-cd-output). |
 | `token-factory status` | The install record and the live capability probes. |
 | `token-factory uninstall [<profile>]` | Show what goes, ask, then remove the packages of the profile. A blank name is every recorded profile. `--yes` skips the question, `--keep-data` skips the namespace purge and the CRD delete, see [Remove](#remove). |
 | `token-factory version` | The ref that the binary was built from. |
@@ -432,6 +436,83 @@ kubectl -n aims-system get configmap install-record -o json \
 ```
 
 For `demo`, put `token-factory` and `demo` in the same command.
+
+## Argo CD output
+
+A site that has its own Argo CD can install the same profile as Argo CD
+Applications. The profile stays the single definition: `token-factory argocd`
+resolves `extends` and the variables as `install` does, and prints one parent
+Application. The parent reads the chart `token-factory/root` from git. That
+chart makes one child Application for each package. Git holds no child
+Application and no value of the site. The resolved profile is in the parent
+object on the cluster.
+
+Run two commands with a cluster-admin kubeconfig of the target:
+
+```bash
+# 1. The Secrets, as a Helm release. This also runs the capability check of
+#    the whole profile.
+token-factory install token-factory --only aiwb-demo-secrets --var domain=<domain>
+
+# 2. The parent Application.
+token-factory argocd token-factory --var domain=<domain> \
+  --repo-url https://github.com/silogen/cluster-forge --revision <tag> \
+  --argocd-namespace argocd --project default | kubectl apply -f -
+```
+
+Give the same `--var` values to the two commands. To change a variable or to
+upgrade, run `token-factory argocd` again with the new values or the new tag,
+and apply the output.
+
+The `argocd` command leaves out the package `aiwb-demo-secrets`. The package
+reads its passwords back with `lookup`, which gives nothing under Argo CD, so
+each sync would make new passwords. Step 1 installs it once as a Helm release.
+A site can make the same Secrets itself in place of step 1. The `secrets.demo`
+probe looks for the Secrets, not for the release.
+
+What the Argo CD of the target must reach:
+
+- The git repository of cluster-forge at the tag of `--revision`: GitHub, or
+  a mirror of it.
+- `registry-1.docker.io/amdenterpriseai`. Argo CD pulls the OCI chart
+  dependencies of the packages `aim-engine`, `aim-engine-crds` and `aiwb`
+  from there.
+
+The AppProject of `--project` must allow:
+
+- The git repository as a source.
+- The destination `https://kubernetes.default.svc` and every namespace of the
+  profile. The table in [Packages](#packages) gives them.
+- Cluster-scoped kinds, for example `clusterResourceWhitelist` with group
+  `*` and kind `*`. The packages make CRDs, a Namespace, ClusterRoles,
+  webhook configurations and cluster-scoped objects of Kyverno, cert-manager
+  and the Gateway API.
+
+The children have these settings:
+
+- The sync wave is the position of the package in the profile, so the
+  children sync in the install order.
+- `syncPolicy.automated` with `prune: false`. An automatic sync never deletes
+  an object, so a CRD or a volume claim that leaves a chart stays. A manual
+  sync with prune removes the objects that left a chart.
+- `syncPolicy.retry`, because an automatic sync does not run again on the
+  same commit. A child that syncs before an earlier wave is ready tries again.
+- No finalizer. A deleted Application leaves its objects on the cluster.
+- `ServerSideApply=true`, because a large CRD does not fit the annotation of a
+  client-side apply.
+- `CreateNamespace=true` with no `managedNamespaceMetadata`. Argo CD then
+  makes the namespace only when it does not exist, and it does not change a
+  namespace that exists.
+- The Helm release name is the package name, so the objects get the names
+  that `install` gives them. The Application name is
+  `token-factory-<package>`.
+
+No Application has a finalizer, so the deletion of the parent or of a child
+removes no object of a package. There is no removal command for the Argo CD
+output. Do not run `token-factory uninstall` on a cluster that Argo CD
+installed. The Helm release of step 1 owns the namespaces `dex` and
+`postgres`, so its removal deletes these namespaces with the objects that Argo
+CD put in them, the PostgreSQL volume too.
 
 ## Test
 
