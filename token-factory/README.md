@@ -464,9 +464,16 @@ Give the same `--var` values to the two commands. To change a variable or to
 upgrade, run `token-factory argocd` again with the new values or the new tag,
 and apply the output.
 
-When the site brings its own `cluster-tls` Secret, take the package
-`selfsigned-tls` out of the parent before you apply it. Under Argo CD its
-Certificate overwrites the Secret:
+A child applies its chart over an object of the site that has the same name,
+also when no Application of the site tracks that object. `install` stops in
+that case, a child does not. Thus take out of the parent each package whose
+capability the site already gives, for example `cert-manager` or
+`gateway-api-crds`. When two Applications manage the same objects, both apply
+them in turns, because both have self-heal.
+
+For example, when the site brings its own `cluster-tls` Secret, take the
+package `selfsigned-tls` out of the parent before you apply it. Under Argo CD
+its Certificate overwrites the Secret:
 
 ```bash
 token-factory argocd token-factory --var domain=<domain> \
