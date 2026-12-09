@@ -59,5 +59,8 @@ profile that extends the recorded one goes through too.
   `installed(pkg)` answer, so `record_test.go` tests it without a cluster.
 - `uninstall` in a test or a script always takes `--yes`.
 - A failed delete does not stop `uninstall`. It tries every package, CRD and
-  namespace of the plan, then returns all errors together, and the record
-  keeps the profile so that a second `uninstall` tries again.
+  namespace of the plan, then returns all errors together. It keeps the
+  namespace of a package that it could not remove, so that the release record
+  stays. The record keeps the profile, so a second `uninstall` tries again the
+  releases and the namespaces that are still there. A CRD whose delete failed
+  after its release went is not tried again.

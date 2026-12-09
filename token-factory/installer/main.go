@@ -608,17 +608,27 @@ func executeRemoval(ctx context.Context, c *cluster, plan *removal, purge bool) 
 		}
 	}
 
+	// A namespace whose package failed to go stays, so that the release
+	// record stays too and the next uninstall finds the package again. A
+	// purge would leave the cluster-scoped objects of the release with no owner.
+	failed := map[string]bool{}
 	removeErr := removeEach(plan.Remove, func(pkg string) error {
 		meta, err := loadPackageMeta(pkg)
 		if err != nil {
 			return err
 		}
-		return removePackage(ctx, c, meta.Name, meta.Namespace, purge, protected)
+		if err := removePackage(ctx, c, meta.Name, meta.Namespace, purge, protected); err != nil {
+			failed[meta.Namespace] = true
+			return err
+		}
+		return nil
 	})
-	namespaceErr := removeEach(plan.Namespaces, func(namespace string) error {
+	namespaceErr := removeEach(namespacesToPurge(plan.Namespaces, failed), func(namespace string) error {
 		return purgeNamespace(ctx, c, namespace)
 	})
-	// The record stays after a failure, so that the next uninstall tries again.
+	// The record stays after a failure. The next uninstall tries again the
+	// releases and the namespaces that are still there. A CRD whose delete
+	// failed after its release went stays, and must be deleted by hand.
 	if err := errors.Join(removeErr, namespaceErr); err != nil {
 		return fmt.Errorf("profile %s: %w", plan.Profile, err)
 	}
@@ -640,6 +650,18 @@ func removeEach(items []string, remove func(item string) error) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// namespacesToPurge gives the namespaces of the plan without the ones whose
+// package removal failed.
+func namespacesToPurge(namespaces []string, failed map[string]bool) []string {
+	var purge []string
+	for _, namespace := range namespaces {
+		if !failed[namespace] {
+			purge = append(purge, namespace)
+		}
+	}
+	return purge
 }
 
 // refuseOverlappingProfile stops an install that would put a second name on

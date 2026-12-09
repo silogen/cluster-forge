@@ -254,8 +254,10 @@ stays, what is not installed, and the namespaces that the purge deletes with
 their PVCs. Then it asks `Remove? [y/N]`. `--yes` skips the question. When
 stdin is not a terminal and `--yes` is absent, the command refuses.
 When a delete fails, `uninstall` continues with the next item and shows all
-errors at the end. The install record keeps the profile, so a second
-`uninstall` tries again.
+errors at the end. It keeps the namespace of a package that it could not
+remove. The install record keeps the profile, so a second `uninstall` tries
+again the releases and the namespaces that are still there. A CRD whose
+delete failed after its release went stays: delete it with `kubectl`.
 
 A blank name removes every recorded profile, a profile that extends another
 recorded profile before its base.

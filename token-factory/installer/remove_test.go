@@ -26,3 +26,10 @@ func TestRemoveEachContinuesAfterAFailure(t *testing.T) {
 		t.Errorf("no failure gave %v", err)
 	}
 }
+
+func TestNamespacesToPurgeKeepsTheNamespaceOfAFailedPackage(t *testing.T) {
+	got := namespacesToPurge([]string{"aiwb", "dex", "kserve-system"}, map[string]bool{"dex": true})
+	if want := []string{"aiwb", "kserve-system"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
