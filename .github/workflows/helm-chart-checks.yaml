@@ -61,6 +61,24 @@ jobs:
       - name: Test the token-factory installer
         run: just token-factory/test
 
+      - name: Lint and template the Argo CD root chart for every profile
+        working-directory: token-factory
+        run: |
+          just build
+          for file in profiles/*.yaml; do
+            profile=$(basename "$file" .yaml)
+            echo "== $profile"
+            vars=()
+            if [ "$(yq '.vars | has("domain")' "$file")" = true ]; then
+              vars=(--var domain=example.test)
+            fi
+            installer/token-factory argocd "$profile" "${vars[@]}" \
+              --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --revision "$GITHUB_SHA" \
+              | yq '.spec.source.helm.valuesObject' > "$RUNNER_TEMP/root-values.yaml"
+            helm lint root -f "$RUNNER_TEMP/root-values.yaml"
+            helm template token-factory root -f "$RUNNER_TEMP/root-values.yaml" > /dev/null
+          done
+
   install-script-checks:
     runs-on: ubuntu-latest
     steps:
