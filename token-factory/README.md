@@ -30,6 +30,11 @@ This path runs beside the ArgoCD path in `root/`. It does not replace it.
 - No tool on the node. The build of the binary needs `just`, `go` and, once,
   `helm` with the network. The test scripts need `kubectl`, `helm`, `yq` v4
   and `jq`.
+- On k0s, set `amd-gpu-operator-config.podResourceAPISocketPath:
+  /var/lib/k0s/kubelet/pod-resources` in the `values` of the
+  `amd-gpu-operator-config` entry of the profile, then build the binary. The
+  profiles are inside the binary and use the default kubelet path. On k0s the
+  GPU metrics exporter does not start with that path.
 
 The `just` commands in this document run in the `token-factory` directory.
 From the root of the repository, use `just token-factory/<command>`.
