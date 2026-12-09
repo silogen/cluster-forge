@@ -166,12 +166,12 @@ func removePackage(ctx context.Context, c *cluster, name, namespace string, purg
 	}
 
 	crdClient := c.dynamic.Resource(gvr("apiextensions.k8s.io", "v1", "customresourcedefinitions"))
-	for _, crd := range crds {
+	return removeEach(crds, func(crd string) error {
 		if err := crdClient.Delete(ctx, crd, metav1.DeleteOptions{}); err != nil && !isNotFound(err) {
 			return err
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // purgeNamespace deletes the PVCs of a namespace and the namespace itself.

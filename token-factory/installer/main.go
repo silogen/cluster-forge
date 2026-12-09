@@ -6,6 +6,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -428,12 +429,11 @@ func cmdUninstall(ctx context.Context, name string, opts options) error {
 	if err := confirm(opts.yes); err != nil {
 		return err
 	}
+	var errs []error
 	for _, plan := range plans {
-		if err := executeRemoval(ctx, c, plan, purge); err != nil {
-			return err
-		}
+		errs = append(errs, executeRemoval(ctx, c, plan, purge))
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // removalOrder gives every recorded profile, a profile that extends another
@@ -608,25 +608,38 @@ func executeRemoval(ctx context.Context, c *cluster, plan *removal, purge bool) 
 		}
 	}
 
-	for _, pkg := range plan.Remove {
+	removeErr := removeEach(plan.Remove, func(pkg string) error {
 		meta, err := loadPackageMeta(pkg)
 		if err != nil {
 			return err
 		}
-		if err := removePackage(ctx, c, meta.Name, meta.Namespace, purge, protected); err != nil {
-			return err
-		}
-	}
-	for _, namespace := range plan.Namespaces {
-		if err := purgeNamespace(ctx, c, namespace); err != nil {
-			return err
-		}
+		return removePackage(ctx, c, meta.Name, meta.Namespace, purge, protected)
+	})
+	namespaceErr := removeEach(plan.Namespaces, func(namespace string) error {
+		return purgeNamespace(ctx, c, namespace)
+	})
+	// The record stays after a failure, so that the next uninstall tries again.
+	if err := errors.Join(removeErr, namespaceErr); err != nil {
+		return fmt.Errorf("profile %s: %w", plan.Profile, err)
 	}
 	if err := forgetRecord(ctx, c, plan.Profile); err != nil {
 		return err
 	}
 	infof("profile %s removed", plan.Profile)
 	return nil
+}
+
+// removeEach calls remove for every item, also after a failure, so that one
+// failed delete does not leave the rest on the cluster. It gives every error.
+func removeEach(items []string, remove func(item string) error) error {
+	var errs []error
+	for _, item := range items {
+		if err := remove(item); err != nil {
+			infof("cannot remove %s: %v", item, err)
+			errs = append(errs, fmt.Errorf("%s: %w", item, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // refuseOverlappingProfile stops an install that would put a second name on
