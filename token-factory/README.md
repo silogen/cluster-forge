@@ -541,6 +541,17 @@ The children have these settings:
   that `install` gives them. The Application name is
   `token-factory-<package>`.
 
+`token-factory-aiwb` stays `Progressing`. The aiwb chart always makes an
+`OpenTelemetryCollector`, and the profile installs no OpenTelemetry operator,
+so the object gets no status. The built-in health check of Argo CD for this
+kind waits for that status. A site can add a health override to `argocd-cm`.
+The override changes the health of this kind for all Applications of the
+site, not only for Token Factory:
+
+```bash
+kubectl -n argocd patch cm argocd-cm --type merge -p '{"data":{"resource.customizations.health.opentelemetry.io_OpenTelemetryCollector":"hs = {}\nhs.status = \"Healthy\"\nhs.message = \"Token Factory installs no OpenTelemetry operator\"\nreturn hs\n"}}'
+```
+
 No Application has a finalizer, so `kubectl delete application` of the parent
 or of a child removes no object of a package. `argocd app delete` and the
 delete button of the UI cascade by default; with them use
