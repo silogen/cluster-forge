@@ -1,0 +1,13 @@
+{{- if .Values.smallModel.aim.enabled }}
+# The small model, served by the AIM engine. KServe exposes it as Service
+# <name>-predictor on port 80.
+apiVersion: aim.eai.amd.com/v1alpha2
+kind: AIMService
+metadata:
+  name: {{ .Values.smallModel.aim.name }}
+  namespace: semantic-router
+spec:
+  {{- toYaml .Values.smallModel.aim.spec | nindent 2 }}
+  model:
+    image: {{ .Values.smallModel.aim.image | quote }}
+{{- end }}

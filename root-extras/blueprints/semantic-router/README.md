@@ -6,18 +6,28 @@ dashboard, and the Envoy gateway wiring. Envoy calls the router as an external
 processor. The router returns a model name. Envoy sends the request to that
 model's backend.
 
+The default install has two routes:
+
+| Route | Prompts | Backend |
+|---|---|---|
+| `default-route` | Easy and all other prompts | `llama-3.1-8b`, an `AIMService` in the cluster |
+| `hard-to-large` | Hard prompts | `gpt-5.6-terra`, behind the AMD LLM gateway (`llm-api.amd.com`) |
+
+The install also provides client API keys, per-key request quotas, a dashboard
+admin, metrics, and a Grafana dashboard. A bootstrap Job creates every Secret
+that the install needs, so the install works with no manual steps except the
+upstream key (see [Upstream key](#upstream-key)).
+
 A bloomed cluster has the Gateway API CRDs, the Envoy Gateway CRDs, the AI
-Gateway CRDs, and the shared `https` Gateway. The router starts with no vLLM
-backend; requests have a destination after you set real models below.
+Gateway CRDs, the AIM engine, and the shared `https` Gateway. The small model
+needs one GPU.
 
 ## Install
 
 Every file the Application reads is in the cluster-forge repo. The overlay
-needs only the `extraApps.semantic-router` entry from
-[`extraApps.yaml`](extraApps.yaml).
-
-Add the entry under `extraApps` in
-`extra-apps-values.yaml` in the cluster-values repo, then commit and push:
+needs only the `extraApps` entries from [`extraApps.yaml`](extraApps.yaml).
+Add them under `extraApps` in `extra-apps-values.yaml` in the cluster-values
+repo, then commit and push:
 
 ```bash
 yq eval-all -i 'select(fileIndex == 0) * select(fileIndex == 1)' \
@@ -25,104 +35,177 @@ yq eval-all -i 'select(fileIndex == 0) * select(fileIndex == 1)' \
   /path/to/cluster-forge/root-extras/blueprints/semantic-router/extraApps.yaml
 ```
 
-Watch the Application:
+Watch the Applications:
 
 ```bash
-kubectl get application semantic-router -n argocd -w
+kubectl get application semantic-router envoy-ai-gateway-ratelimit -n argocd -w
 ```
 
-`cluster-forge-extras` renders Application `semantic-router`. It syncs the
-router chart and the gateway chart with the hostnames `sr-dashboard.<domain>`
-and `sr.<domain>`. `selfHeal: true` restores both from git.
+`cluster-forge-extras` renders the two Applications. `semantic-router` syncs
+the router chart and the gateway chart with the hostnames `sr-dashboard.<domain>`
+and `sr.<domain>`. `envoy-ai-gateway-ratelimit` is the rate-limit service that
+the quota needs. `selfHeal: true` restores both from git.
 
-The Application reads defaults from this directory at the cluster-forge
+The Applications read defaults from this directory at the cluster-forge
 revision of the cluster, so a cluster-forge upgrade changes the defaults.
 Overrides live in `extra-apps/semantic-router/values.yaml` in the cluster-values
 repo. The file is optional.
 
-## API key
+Do not list `envoy-ai-gateway-ratelimit` in `enabledApps` as well. Two
+Applications would own the same objects.
 
-`SecurityPolicy` `semantic-router-apikey` reads Secret
-`semantic-router-client-keys`. Until the Secret exists, every request returns
-401. Each data key is one client; its name becomes `x-api-key-id`. Create the
-Secret on the cluster, not in the overlay repo:
-
-```bash
-kubectl -n semantic-router create secret generic semantic-router-client-keys \
-  --from-literal=my-client="$(openssl rand -hex 32)"
-```
-
-## Real models
+## Models
 
 `config.providers.models` lists the models. The gateway chart builds one AI
 Gateway backend for each entry from `backend_refs[0].endpoint`, which is
-`<service>.<namespace>.svc.cluster.local:<port>`. `name` is the router model
-name, the `x-selected-model` value, and the quota `modelName`.
-`provider_model_id` is the id the backend expects. `config.providers.defaults.model`
-is the catch-all. Names must differ.
+`<host>:<port>`. `name` is the router model name, the `x-selected-model` value,
+and the quota `modelName`. `provider_model_id` is the id the backend expects.
+`config.providers.defaults.model` is the catch-all. Names must differ.
 
-The shipped values name three placeholder models, `unset-small`,
-`unset-medium`, and `unset-large`, with one placeholder Service. Override
-`config.providers.models`, `config.providers.defaults`, and `config.recipes`
-together in the overlay values file. Helm replaces lists, so each list must be
-complete.
+Settings that the router config has no field for are in `backends`, keyed by
+model name: `tls`, `schemaPrefix`, `apiKeySecret` and `apiKeyType`.
 
-Keep the two hostnames distinct. `sr-dashboard.<domain>` is the dashboard.
-`sr.<domain>` is the router. One hostname for both makes the two HTTPRoutes
-conflict.
+To use other models, override `config.providers.models`,
+`config.providers.defaults`, `config.recipes` and `backends` together in the
+overlay values file. Helm replaces lists, so each list must be complete.
 
-`routing.parentRef` is the shared Gateway that serves the router hostname.
-`routing.gatewayClassName` is the GatewayClass of the router's own Gateway. The
-defaults match a bloomed cluster.
+### Small model
 
-The dashboard config page can edit models. A save patches the router
-ConfigMap. The next self-heal restores that ConfigMap from the values files.
-The dashboard does not write the Envoy Backend. Put the Service address in
-`backend_refs[0].endpoint` of the model.
+`smallModel.aim` renders an `AIMService` named `aim-llama-3-1-8b` in namespace
+`semantic-router`. KServe exposes it as Service `aim-llama-3-1-8b-predictor` on
+port 80, which is the endpoint of `llama-3.1-8b`. The model download job reads
+`HF_TOKEN` from Secret `hf-token`, key `token`, when that Secret exists:
 
-A new cluster uses the same files. Nothing in the platform copies live
-vLLM Services into this config.
+```bash
+kubectl -n semantic-router create secret generic hf-token --from-literal=token=<token>
+```
 
-`examples/complexity-routing-example.md` describes the decision rules in
-`config.recipes`.
+To use a model that already runs, set `smallModel.aim.enabled: false` and set
+the endpoint of the model to its Service. A cluster without the AIM engine
+needs that setting, because the `AIMService` CRD is absent.
+
+### Large model
+
+The large model is a route to the AMD LLM gateway. The gateway chart renders a
+`Backend` for `llm-api.amd.com:443`, a `BackendTLSPolicy`, an `AIServiceBackend`
+with the path prefix `/openai/deployments/<deployment>`, and a
+`BackendSecurityPolicy` that adds the upstream key. The client key stops at
+`sr-gateway`.
+
+#### Upstream key
+
+Secret `semantic-router-upstream-key` holds the key in data key `apiKey`. The
+bootstrap Job creates it with the value `unset`, so every request to the large
+model fails until you replace it:
+
+```bash
+kubectl -n semantic-router create secret generic semantic-router-upstream-key \
+  --from-literal=apiKey="$LLM_API_KEY" --dry-run=client -o yaml | kubectl apply -f -
+```
+
+`backends.<model>.apiKeyType` selects the header: `Authorization` sends
+`Authorization: Bearer <key>` and `AzureAPIKey` sends `api-key: <key>`. The AI
+Gateway cannot send `Ocp-Apim-Subscription-Key`.
+
+## API keys
+
+`SecurityPolicy` `semantic-router-apikey` reads Secret
+`semantic-router-client-keys`. The bootstrap Job creates it with one client,
+`default`. Each data key is one client. The key name becomes `x-api-key-id`, the
+bucket for the quota and a field in the access log.
+
+Read the default key:
+
+```bash
+kubectl -n semantic-router get secret semantic-router-client-keys \
+  -o jsonpath='{.data.default}' | base64 -d; echo
+```
+
+Add a client, or rotate its key, with a patch:
+
+```bash
+kubectl -n semantic-router patch secret semantic-router-client-keys \
+  --type merge -p "{\"stringData\":{\"my-client\":\"$(openssl rand -hex 32)\"}}"
+```
+
+Remove a client:
+
+```bash
+kubectl -n semantic-router patch secret semantic-router-client-keys \
+  --type json -p '[{"op":"remove","path":"/data/my-client"}]'
+```
+
+Keep the Secret on the cluster, not in the overlay repo. The bootstrap Job
+never changes a Secret that exists. To add clients at install time, set
+`bootstrap.clientKeys.clients` in the overlay values file.
+
+Send traffic through the gateway with the key as a bearer token:
+
+```bash
+curl https://sr.<domain>/v1/chat/completions \
+  -H "Authorization: Bearer <key>" -H 'Content-Type: application/json' \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+A missing or invalid key returns 401.
+
+## Quota
+
+The `QuotaPolicy` counts requests for each client key and model. The defaults
+are `quota.limit: 1000` for each hour, and 100 for `gpt-5.6-terra`
+(`quota.limits`). Requests over the limit are rejected. Set
+`quota.shadowMode: true` to count without rejecting, and `quota.enabled: false`
+to remove the policy.
+
+Enforcement needs the `envoy-ai-gateway-ratelimit` Application. Without it the
+`QuotaPolicy` loads and requests succeed. The Service name
+`envoy-ai-gateway-ratelimit.envoy-gateway-system` is fixed in the chart. The
+controller build for this blueprint counts requests for a distinct client
+bucket. Leave token limits unset.
+
+`examples/quota-tiers-example.md` shows a different limit per model and a
+higher limit for one named client. For that policy, set `quota.enabled` to
+false and add your own `QuotaPolicy` template. Two policies on the same
+backends both apply.
+
+## Monitoring
+
+| Source | How it is collected |
+|---|---|
+| Router metrics, port 9190 | Pod annotations `prometheus.io/*`. The `kubernetes-pods` collector job scrapes them. |
+| `sr-gateway` proxy metrics, port 19001 | Proxy pod annotations in the `EnvoyProxy`. |
+| `sr-gateway` access log | JSON on stdout, with `model`, `api_key_id`, and the token counts `llm_input_token`, `llm_output_token`, `llm_total_token`. |
+| Grafana dashboard `Semantic Router` | ConfigMap `semantic-router-dashboard`, loaded by the cluster Grafana sidecar. Disable it with `monitoring.dashboard.enabled: false`. |
+
+The dashboard shows request outcomes, status classes, completion, first-response
+and routing latency, in-flight requests, router pod count, and the cache hit
+rate.
 
 ## Dashboard
 
-As shipped, the dashboard has no admin, and `allowOpenBootstrap` stays false.
-The router works. Nobody can log in until you create an admin.
-
-### Startup admin from a Secret
-
-Create Secret `semantic-router-dashboard-admin` in namespace `semantic-router`.
-Do not put this Secret in the overlay repo, because the repo would then contain
-the password in plain text.
+The bootstrap Job creates Secret `semantic-router-dashboard-admin` with the
+admin e-mail `admin@<domain>`, the name `admin`, a random password, and the
+key that signs sessions. The dashboard creates the admin at start. Read the
+password:
 
 ```bash
-kubectl -n semantic-router create secret generic semantic-router-dashboard-admin \
-  --from-literal=email=admin@<your domain> \
-  --from-literal=name=admin \
-  --from-literal=password="$(openssl rand -hex 16)" \
-  --from-literal=jwt-secret="$(openssl rand -hex 32)"
+kubectl -n semantic-router get secret semantic-router-dashboard-admin \
+  -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
-Copy the commented `dashboard.jwtSecret` and `dashboard.extraEnv` blocks from
-this directory's `values.yaml` into `extra-apps/semantic-router/values.yaml`.
-Commit and push. If these blocks are set and the Secret is absent, the dashboard pod stays in
-`CreateContainerConfigError`.
+Sign in at `https://sr-dashboard.<domain>`. The dashboard reads the Secret
+only at start. If the dashboard started before the Secret existed, restart it:
 
-Sign in at `https://sr-dashboard.<domain>` with that email and password.
+```bash
+kubectl -n semantic-router rollout restart deploy/semantic-router-dashboard
+```
 
-The dashboard creates the admin only when the email is absent from its
+The dashboard creates the admin only when the e-mail is absent from its
 database, so a new password does not replace an existing admin. To create the
-admin again, delete the dashboard volume and restart the pod. `jwt-secret`
-signs the sessions, so a pod restart does not end them.
+admin again, delete the dashboard volume and restart the pod.
 
-### Open bootstrap
-
-Use this for a short demo only. Set `dashboard.allowOpenBootstrap: true` in the overlay values file and
-create the admin in the web form. The form is public and has no
-authentication until an admin exists. Set `allowOpenBootstrap: false` again
-after you create the admin.
+`allowOpenBootstrap: true` lets the first visitor create the admin. Use it for
+a short demo only.
 
 ## Check a decision
 
@@ -136,23 +219,15 @@ curl -sX POST localhost:8080/api/v1/routing/preview \
   -d '{"text":"Write a Python function to implement a binary search tree"}'
 ```
 
-The response field `selected_model` is the model the router selects. Send
-client traffic through the gateway. Use the API key as a bearer token:
-
-```bash
-curl https://sr.<domain>/... -H "Authorization: Bearer <key>"
-```
-
-A missing or invalid key returns 401. The Secret key name becomes
-`x-api-key-id`. Give each client its own key name.
+The response field `selected_model` is the model the router selects.
 
 ## Request path
 
 The shared `https` Gateway terminates TLS and forwards `sr.<domain>` to
 `sr-gateway`. `sr-gateway` is a Gateway in namespace `semantic-router`. It runs
 the external processor, the model route, and the API-key policy. The router
-listens for that processor on port 50051. The router does not proxy the
-request.
+listens for that processor on port 50051, which needs `gateway.mode: extproc`
+in the values. The router does not proxy the request.
 
 | Object | Template | Role |
 |---|---|---|
@@ -160,51 +235,28 @@ request.
 | `Gateway` `sr-gateway` | `sr-gateway.yaml` | HTTP data plane for this router |
 | `EnvoyExtensionPolicy` `sr-gateway-extproc` | `sr-gateway-extproc.yaml` | calls the router on port 50051 |
 | `AIGatewayRoute` `semantic-router` | `gateway-routing.yaml` | matches `x-selected-model` |
-| `AIServiceBackend` and `Backend` | `gateway-routing.yaml` | one pair per model |
+| `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
+| `QuotaPolicy` `semantic-router` | `quota.yaml` | request limits |
+| `AIMService` | `aimservice.yaml` | the small model |
+| `Job` `sr-bootstrap` | `bootstrap.yaml` | creates the Secrets |
 
-`SecurityPolicy` targets `sr-gateway`. It cannot target an `AIGatewayRoute`.
-Leave the catch-all rule last. Envoy needs a match before it calls the
-external processor.
-
-Commented examples in `chart/templates/gateway-routing.yaml` show a retry
-policy, weighted backends, and OpenAI and Anthropic upstreams. An external
-HTTPS backend needs a `BackendTLSPolicy`. Set `schema.name` on the
-`AIServiceBackend` to `OpenAI` or `Anthropic`.
-
-## Quota
-
-Set `quota.enabled: true` in the overlay values file. The chart renders one
-`perModelQuotas` entry per model. `modelName` is that model's `id`. Every key
-shares `quota.limit` and `quota.duration`. The default duration is `1h`.
-`quota.shadowMode` is `true` by default.
-
-Quota needs `routing.mode: aigw` and app `envoy-ai-gateway-ratelimit` in the
-overlay `enabledApps` list. Without that app, a `QuotaPolicy` still loads and
-requests succeed. The Service name
-`envoy-ai-gateway-ratelimit.envoy-gateway-system` is fixed in the chart. Keep
-`quota.shadowMode: true` until the counters match the limit you want.
-
-The controller build for this blueprint counts requests for a distinct client
-bucket. Leave token limits unset.
-
-`examples/quota-tiers-example.md` shows a different limit per model and a
-higher limit for one named client. For that policy, set `quota.enabled` to
-false and add your own `QuotaPolicy` template. Two policies on the same
-backends both apply.
+If the router is unreachable, `failOpen: true` sends requests to the catch-all
+rule, so the small model answers. `SecurityPolicy` targets `sr-gateway`. It
+cannot target an `AIGatewayRoute`. Leave the catch-all rule last. Envoy needs a
+match before it calls the external processor.
 
 ## Direct Envoy fallback
 
-Set `routing.mode: envoy` on a cluster that lacks the AI Gateway CRDs. A
-bloomed cluster has those CRDs and keeps `routing.mode: aigw`.
+Set `routing.mode: envoy` on a cluster that lacks the AI Gateway CRDs, and point
+`config.providers.models` at in-cluster Services only.
 
 In envoy mode the chart routes each model to its Service. It does not render
 `sr-gateway`, the AI Gateway route, or the quota policy. This path has no
-token quota and no per-model schema translation.
+token quota, no per-model schema translation, and no external backend.
 
 `manifests/gateway-routing-direct-envoy.yaml` is an annotated example. The
-chart does not apply it. The comments show retries, weighted backends, and
-external providers.
+chart does not apply it.
 
 ## Storage
 

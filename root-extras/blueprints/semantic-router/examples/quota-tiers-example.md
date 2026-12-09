@@ -11,7 +11,7 @@ under `chart/templates/`. Two QuotaPolicies on the same backends both apply.
 Each `modelName` is a model `name` from `config.providers.models`. Each `AIServiceBackend`
 name is that `name` in lowercase, with `/`, `.` and `_` replaced by `-`. The names
 below are the `values.yaml` defaults. Use your own ids. The example meters the
-small and large models. Add the medium model the same way.
+small and large models.
 
 ## The config
 

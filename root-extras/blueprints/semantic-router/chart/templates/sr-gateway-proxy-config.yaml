@@ -25,6 +25,12 @@ spec:
       envoyService:
         type: ClusterIP
       envoyDeployment:
+        # The cluster collectors scrape proxy pods that carry these annotations.
+        pod:
+          annotations:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "19001"
+            prometheus.io/path: /stats/prometheus
         # Override Envoy Gateway's derived terminationGracePeriodSeconds
         # (= drainTimeout + 5m) back to the 360s default -- see
         # ai-gateway-proxy-config.yaml for why the two timers are independent

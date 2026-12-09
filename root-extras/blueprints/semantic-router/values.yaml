@@ -3,7 +3,8 @@
 # put it in extra-apps/semantic-router/values.yaml in the cluster-values repo.
 # Helm merges maps and replaces lists, so an override of config.providers.models
 # or config.recipes must be complete.
-# The extraApps entry sets the two hostnames from the cluster domain.
+# The extraApps entry sets the hostnames and the admin e-mail from the cluster
+# domain.
 
 persistence:
   # Empty string omits the field. The cluster default StorageClass applies.
@@ -13,6 +14,18 @@ persistence:
 image:
   # Same commit as targetRevision in extraApps.yaml. Config schema is v0.5.
   tag: "9968ac62a50aa0f79385b079f59170906d849a0c"
+
+# The router serves Envoy's ext_proc gRPC on port 50051 for sr-gateway. The
+# chart default, standalone, serves no ext_proc, so sr-gateway would skip the
+# router and send every request to the catch-all.
+gateway:
+  mode: extproc
+
+# The cluster collectors scrape pods that carry these annotations.
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9190"
+  prometheus.io/path: /metrics
 
 # Bind the management API on all interfaces so the dashboard pod can reach port 8080.
 # No Gateway route publishes this port.
@@ -30,31 +43,34 @@ dashboard:
     enabled: true
     storageClassName: ""
 
-  # The public first-admin form stays closed.
+  # The public first-admin form stays closed. The bootstrap Job creates the admin.
   allowOpenBootstrap: false
 
-  # Copy jwtSecret and extraEnv into the overlay values file after Secret
-  # semantic-router-dashboard-admin exists.
-  # With those keys set and the Secret absent, the dashboard pod stays in CreateContainerConfigError.
-  # jwtSecret:
-  #   existingSecret: semantic-router-dashboard-admin
-  #   existingSecretKey: jwt-secret
-  # extraEnv:
-  #   - name: DASHBOARD_ADMIN_EMAIL
-  #     valueFrom:
-  #       secretKeyRef:
-  #         name: semantic-router-dashboard-admin
-  #         key: email
-  #   - name: DASHBOARD_ADMIN_NAME
-  #     valueFrom:
-  #       secretKeyRef:
-  #         name: semantic-router-dashboard-admin
-  #         key: name
-  #   - name: DASHBOARD_ADMIN_PASSWORD
-  #     valueFrom:
-  #       secretKeyRef:
-  #         name: semantic-router-dashboard-admin
-  #         key: password
+  # Secret semantic-router-dashboard-admin comes from the bootstrap Job. The
+  # dashboard reads it at start. optional lets the pod start before the Job runs;
+  # the admin then exists after the next dashboard restart.
+  jwtSecret:
+    existingSecret: semantic-router-dashboard-admin
+    existingSecretKey: jwt-secret
+  extraEnv:
+    - name: DASHBOARD_ADMIN_EMAIL
+      valueFrom:
+        secretKeyRef:
+          name: semantic-router-dashboard-admin
+          key: email
+          optional: true
+    - name: DASHBOARD_ADMIN_NAME
+      valueFrom:
+        secretKeyRef:
+          name: semantic-router-dashboard-admin
+          key: name
+          optional: true
+    - name: DASHBOARD_ADMIN_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: semantic-router-dashboard-admin
+          key: password
+          optional: true
 
   httpRoute:
     enabled: true
@@ -65,7 +81,8 @@ dashboard:
       name: https
       namespace: envoy-gateway-system
 
-# aigw uses the AI Gateway CRDs. envoy sends each model to its Service.
+# aigw uses the AI Gateway CRDs. envoy sends each model to its Service and
+# supports in-cluster models only.
 routing:
   mode: aigw
   # Set from the cluster domain by extraApps.yaml.
@@ -77,23 +94,105 @@ routing:
   # GatewayClass of the router's own Gateway. Used when mode is aigw.
   gatewayClassName: envoy-gateway
 
-# Set enabled to true to render QuotaPolicy. Requires routing.mode aigw.
-# shadowMode true counts requests and rejects none.
+# Gateway settings that the router config has no field for, keyed by the model
+# name in config.providers.models. A model with no entry here is an in-cluster
+# plain-HTTP Service.
+backends:
+  gpt-5.6-terra:
+    # Terminate TLS to the endpoint host (BackendTLSPolicy, system CA bundle).
+    tls: true
+    # Chat completions path is <prefix>/chat/completions.
+    schemaPrefix: /openai/deployments/dvue-aoai-001-gpt-5.6-terra
+    # The gateway injects this Secret's key `apiKey` into the upstream request.
+    # apiKeyType Authorization sends a bearer token; AzureAPIKey sends api-key.
+    apiKeySecret: semantic-router-upstream-key
+    apiKeyType: Authorization
+
+# The small model runs in the cluster as an AIMService. The router model
+# endpoint below must be <name>-predictor.<namespace>.svc.cluster.local:80.
+# Set enabled to false to use a model you already run: point
+# config.providers.models at it.
+smallModel:
+  aim:
+    enabled: true
+    name: aim-llama-3-1-8b
+    image: docker.io/amdenterpriseai/aim-meta-llama-llama-3-1-8b-instruct:0.11.1
+    # AIMService spec fields besides model.image. The model download job reads
+    # HF_TOKEN from Secret hf-token (key token) when it exists.
+    spec:
+      replicas: 1
+      caching:
+        mode: Dedicated
+        env:
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-token
+                key: token
+                optional: true
+      profile:
+        selector:
+          minimumType: unoptimized
+          acceleratorCount: 1
+      resources:
+        requests:
+          amd.com/gpu: "1"
+        limits:
+          amd.com/gpu: "1"
+
+# Creates the Secrets below when they are absent, and never changes one that
+# exists. Read the values with kubectl; see the README.
+bootstrap:
+  enabled: true
+  image: ghcr.io/silogen/cluster-tool:latest
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  # One data key per client. The key name is the client id in logs and quotas.
+  clientKeys:
+    secretName: semantic-router-client-keys
+    clients:
+      - default
+  dashboardAdmin:
+    secretName: semantic-router-dashboard-admin
+    name: admin
+    # Set from the cluster domain by extraApps.yaml.
+    email: admin@example.com
+  # Placeholder so the gateway objects resolve. Replace it with the real key:
+  # see the README.
+  upstreamKey:
+    secretName: semantic-router-upstream-key
+
+# QuotaPolicy counts requests per client key and model. It needs the
+# envoy-ai-gateway-ratelimit Application, which extraApps.yaml adds.
+# Requires routing.mode aigw.
 quota:
-  enabled: false
-  shadowMode: true
-  limit: 100000
+  enabled: true
+  # true counts requests and rejects none.
+  shadowMode: false
+  limit: 1000
   duration: 1h
+  # Per-model limits, keyed by model name. Other models use `limit`.
+  limits:
+    gpt-5.6-terra: 100
+
+# A Grafana dashboard ConfigMap for the cluster Grafana sidecar.
+monitoring:
+  dashboard:
+    enabled: true
 
 # Schema v0.5. Decisions live under recipes.
-# Easy prompts use the small model. Hard prompts use the large model.
-# Every other prompt uses the medium model.
+# Easy prompts use the in-cluster small model. Hard prompts use the large model
+# behind the AMD LLM gateway. Every other prompt uses the small model.
 #
 # The gateway chart builds one AI Gateway backend per entry of
-# providers.models, from backend_refs[0].endpoint, so each endpoint must be
-# <service>.<namespace>.svc.cluster.local:<port>. Names must differ. The
-# placeholders below start the router and send traffic nowhere; replace them
-# with real models.
+# providers.models, from backend_refs[0].endpoint, which is
+# <host>:<port>. In-cluster models use
+# <service>.<namespace>.svc.cluster.local:<port>. Names must differ.
 config:
   version: v0.5
   # Required together with VLLM_SR_MANAGEMENT_INTERNAL_LISTENER.
@@ -103,31 +202,23 @@ config:
         bind_address: "0.0.0.0"
   providers:
     defaults:
-      model: &modelMedium unset-medium
+      model: &modelSmall llama-3.1-8b
     models:
-      - name: &modelSmall unset-small
-        provider_model_id: *modelSmall
+      - name: *modelSmall
+        provider_model_id: meta-llama/Llama-3.1-8B-Instruct
         backend_refs:
           - name: "primary"
             provider: vllm
-            endpoint: "unset-vllm.semantic-router.svc.cluster.local:8000"
+            endpoint: "aim-llama-3-1-8b-predictor.semantic-router.svc.cluster.local:80"
             protocol: "http"
             weight: 100
-      - name: *modelMedium
-        provider_model_id: *modelMedium
+      - name: &modelLarge gpt-5.6-terra
+        provider_model_id: gpt-5.6-terra
         backend_refs:
           - name: "primary"
-            provider: vllm
-            endpoint: "unset-vllm.semantic-router.svc.cluster.local:8000"
-            protocol: "http"
-            weight: 100
-      - name: &modelLarge unset-large
-        provider_model_id: *modelLarge
-        backend_refs:
-          - name: "primary"
-            provider: vllm
-            endpoint: "unset-vllm.semantic-router.svc.cluster.local:8000"
-            protocol: "http"
+            provider: openai
+            endpoint: "llm-api.amd.com:443"
+            protocol: "https"
             weight: 100
   recipes:
     - name: default
@@ -148,24 +239,12 @@ config:
           modelRefs:
             - model: *modelLarge
               use_reasoning: false
-        - name: "easy-to-small"
-          description: "Easy prompts use the small model."
-          priority: 150
-          rules:
-            operator: "AND"
-            conditions:
-              - type: "complexity"
-                name: "task-complexity"
-                label: "easy"
-          modelRefs:
-            - model: *modelSmall
-              use_reasoning: false
         - name: "default-route"
-          description: "Catch-all route. Other prompts use the medium model."
+          description: "Catch-all route. Easy and other prompts use the small model."
           priority: 100
           rules:
             operator: "AND"
             conditions: []
           modelRefs:
-            - model: *modelMedium
+            - model: *modelSmall
               use_reasoning: false

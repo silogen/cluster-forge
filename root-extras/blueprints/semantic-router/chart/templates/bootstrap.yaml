@@ -1,0 +1,91 @@
+{{- if .Values.bootstrap.enabled }}
+# Creates the client key, dashboard admin and upstream key Secrets when they are
+# absent. Random values never reach git, and a later run keeps every Secret
+# that exists. ArgoCD runs the Job as a Sync hook before the other resources.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sr-bootstrap
+  namespace: semantic-router
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sr-bootstrap
+  namespace: semantic-router
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+    resourceNames:
+      - {{ .Values.bootstrap.clientKeys.secretName }}
+      - {{ .Values.bootstrap.dashboardAdmin.secretName }}
+      - {{ .Values.bootstrap.upstreamKey.secretName }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sr-bootstrap
+  namespace: semantic-router
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sr-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: sr-bootstrap
+    namespace: semantic-router
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sr-bootstrap
+  namespace: semantic-router
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      serviceAccountName: sr-bootstrap
+      restartPolicy: OnFailure
+      containers:
+        - name: bootstrap
+          image: {{ .Values.bootstrap.image | quote }}
+          resources:
+            {{- toYaml .Values.bootstrap.resources | nindent 12 }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              ns=semantic-router
+              rand() { head -c 1024 /dev/urandom | od -An -tx1 | tr -d ' \n' | head -c "$1"; }
+              ensure() {
+                name="$1"; shift
+                if kubectl -n "$ns" get secret "$name" >/dev/null 2>&1; then
+                  echo "Secret $name exists; kept."
+                else
+                  kubectl -n "$ns" create secret generic "$name" "$@"
+                  echo "Secret $name created."
+                fi
+              }
+              ensure {{ .Values.bootstrap.clientKeys.secretName }}{{ range .Values.bootstrap.clientKeys.clients }} --from-literal={{ . }}="$(rand 48)"{{ end }}
+              ensure {{ .Values.bootstrap.dashboardAdmin.secretName }} \
+                --from-literal=email={{ .Values.bootstrap.dashboardAdmin.email | quote }} \
+                --from-literal=name={{ .Values.bootstrap.dashboardAdmin.name | quote }} \
+                --from-literal=password="$(rand 32)" \
+                --from-literal=jwt-secret="$(rand 64)"
+              ensure {{ .Values.bootstrap.upstreamKey.secretName }} \
+                --from-literal=apiKey=unset
+{{- end }}

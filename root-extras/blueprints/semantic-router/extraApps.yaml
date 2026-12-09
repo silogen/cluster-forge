@@ -32,6 +32,8 @@ extraApps:
           parameters:
             - name: routing.hostname
               value: "sr.{{ .Values.global.domain }}"
+            - name: bootstrap.dashboardAdmin.email
+              value: "admin@{{ .Values.global.domain }}"
       # Resolve the $cluster-forge and $cluster-values aliases above. They
       # produce no manifests.
       - repoURL: "{{ .Values.clusterForge.repoUrl }}"
@@ -49,3 +51,21 @@ extraApps:
         selfHeal: true
       syncOptions:
         - CreateNamespace=true
+
+  # The rate-limit service and Redis that the QuotaPolicy needs to enforce
+  # anything. The core stack declares the same chart as the opt-in app
+  # envoy-ai-gateway-ratelimit. Do not also list it in enabledApps: two
+  # Applications would own the same objects.
+  envoy-ai-gateway-ratelimit:
+    project: default
+    source:
+      repoURL: "{{ .Values.clusterForge.repoUrl }}"
+      targetRevision: "{{ .Values.clusterForge.targetRevision }}"
+      path: sources/envoy-ai-gateway-ratelimit/0.1.0
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: envoy-gateway-system
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true

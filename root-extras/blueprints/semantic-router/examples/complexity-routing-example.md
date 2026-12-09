@@ -1,8 +1,8 @@
 # Example: routing by prompt complexity
 
-The blueprint's `values.yaml` ships this sample. `unset-small` is the easy
-model. `unset-large` is the hard model. `unset-medium` is the catch-all.
-The gateway chart builds one route per entry of `config.providers.models`.
+The blueprint's `values.yaml` ships this sample. `gpt-5.6-terra` is the hard
+model. `llama-3.1-8b` is the catch-all, so it also serves easy prompts. The
+gateway chart builds one route per entry of `config.providers.models`.
 
 Override `config.providers` and `config.recipes` together in the overlay values
 file, and keep every model name in the decisions equal to a `providers.models`
@@ -19,12 +19,14 @@ that name and a `label`, such as `hard` or `easy`. Schema v0.5 has no
 
 ## The config
 
-The three vLLM backends must already be up and reachable. The `providers.models` entries
-name the servers. They do not start the servers.
+The backends must already be up and reachable. The `providers.models` entries
+name the servers. They do not start the servers, except the small model, which
+`smallModel.aim` starts.
 
 `hard-to-large` matches label `hard` and selects the large model.
-`easy-to-small` matches label `easy` and selects the small model.
-`default-route` has no conditions and selects the medium model.
+`default-route` has no conditions and selects the small model. To send easy
+prompts to a different model than the catch-all, add a decision for label `easy`
+at priority `150`.
 
 **Priority order, and the catch-all's place in it.** `decisions` are
 evaluated highest-`priority` first. The first one whose `conditions` match

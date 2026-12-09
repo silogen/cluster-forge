@@ -25,7 +25,7 @@ spec:
                   - name: x-api-key-id
                     type: Distinct
             quota:
-              limit: {{ $.Values.quota.limit }}
+              limit: {{ index $.Values.quota.limits $model.name | default $.Values.quota.limit }}
               duration: {{ $.Values.quota.duration }}
     {{- end }}
 {{- end }}
