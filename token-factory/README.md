@@ -525,7 +525,9 @@ The children have these settings:
   aiwb chart gives that label a random value when it renders under Argo CD,
   so the first sync sets it and no sync changes it. The API server adds
   default fields and a status to each volume claim template, and Argo CD
-  then shows the StatefulSet as OutOfSync.
+  then shows the StatefulSet as OutOfSync. Thus a change of the storage size
+  or the StorageClass of the `postgres` package does not reach a StatefulSet
+  that exists, and Argo CD shows no error. Change the volume claim by hand.
 - The Helm release name is the package name, so the objects get the names
   that `install` gives them. The Application name is
   `token-factory-<package>`.
