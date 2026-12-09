@@ -68,6 +68,11 @@ sudo install -m 0755 token-factory-linux-amd64 /usr/local/bin/token-factory
 token-factory version    # prints the release tag
 ```
 
+The binary alone can install and remove a profile. To make an API key, you
+need a checkout of cluster-forge for `token-factory/scripts/api-key.sh`, and
+`kubectl` and `jq`, see
+[Call a model from outside the cluster](#call-a-model-from-outside-the-cluster).
+
 ## Install
 
 With a downloaded binary, you need no checkout and no `just`. Run
