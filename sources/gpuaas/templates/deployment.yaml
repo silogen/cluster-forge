@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpuaas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+spec:
+  # One replica. State is in ConfigMaps with compare-and-swap updates, so a
+  # short overlap during a rollout is safe, but Recreate keeps it simple.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "gpuaas.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gpuaas.selector" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "gpuaas.config" . | sha256sum }}
+    spec:
+      serviceAccountName: gpuaas
+      securityContext:
+        runAsNonRoot: true
+        # Numeric IDs: the kubelet cannot verify a user name as non-root.
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gpuaas
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - -config=/etc/gpuaas/config.yaml
+            - -users-secret={{ .Values.usersSecret }}
+            - -reconcile-interval={{ .Values.reconcileInterval }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gpuaas
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: gpuaas-config

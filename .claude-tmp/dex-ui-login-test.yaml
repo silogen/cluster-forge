@@ -1,0 +1,54 @@
+# Test Job: walk the browser login of the AIWB UI through Dex with curl and a
+# cookie jar, then read the UI session. Secrets stay inside the cluster.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dex-ui-login-test
+  namespace: aiwb
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: test
+          image: curlimages/curl:8.11.1
+          env:
+            - name: DOMAIN
+              value: 129.153.169.75.nip.io
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: aiwb-user-credentials
+                  key: USER_PASSWORD
+          command:
+            - sh
+            - -c
+            - |
+              UI=https://aiwbui.$DOMAIN
+              AUTH=https://auth.$DOMAIN
+              J=/tmp/jar; C="curl -sk -c $J -b $J"
+              echo "== 1 csrf"
+              CSRF=$($C $UI/api/auth/csrf | tr ',' '\n' | grep csrfToken | cut -d'"' -f4)
+              [ -n "$CSRF" ] && echo "csrf ok" || { echo "no csrf"; exit 1; }
+              echo "== 2 sign-in redirect"
+              LOC=$($C -o /dev/null -w '%{redirect_url}' -X POST $UI/api/auth/signin/oidc \
+                --data-urlencode "csrfToken=$CSRF" --data-urlencode "callbackUrl=$UI/" --data-urlencode "json=true")
+              [ -z "$LOC" ] && LOC=$($C -X POST $UI/api/auth/signin/oidc --data-urlencode "csrfToken=$CSRF" \
+                --data-urlencode "callbackUrl=$UI/" --data-urlencode "json=true" | tr ',' '\n' | grep '"url"' | cut -d'"' -f4)
+              echo "$LOC" | cut -d'?' -f1
+              echo "== 3 Dex login page"
+              PAGE=$($C -L -w '\nFINAL=%{url_effective}' "$LOC")
+              FINAL=$(echo "$PAGE" | grep '^FINAL=' | cut -d= -f2-)
+              echo "$FINAL" | cut -d'?' -f1
+              ACTION=$(echo "$PAGE" | grep -o 'action="[^"]*"' | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g')
+              case "$ACTION" in http*) ;; /*) ACTION="$AUTH$ACTION" ;; "") ACTION="$FINAL" ;; *) ACTION="$(dirname "$FINAL")/$ACTION" ;; esac
+              echo "== 4 submit login, follow back to the UI"
+              END=$($C -L -o /dev/null -w '%{http_code} %{url_effective}' "$ACTION" \
+                --data-urlencode "login=devuser@$DOMAIN" --data-urlencode "password=$PASSWORD" 2>&1)
+              echo "$END" | cut -d'?' -f1
+              echo "== 5 UI session"
+              $C $UI/api/auth/session | tr ',' '\n' | grep -E '"(email|name|error)"' || echo "no session"
+              echo "== cookies"
+              grep -o -E 'next-auth\.[a-z-]+[^[:space:]]*' $J | sort -u

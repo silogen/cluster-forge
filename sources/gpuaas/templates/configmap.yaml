@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gpuaas-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- include "gpuaas.config" . | nindent 4 }}

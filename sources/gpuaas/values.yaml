@@ -1,0 +1,65 @@
+# GPUaaS vNode API (EAI-10179). Optional: this app is in no enabledApps list.
+# Enable it from the cluster-values overlay. See docs/configuration-reference.md.
+
+image:
+  # Placeholder until the service registry is agreed. Pin by digest for a release.
+  repository: ghcr.io/silogen/gpuaas
+  tag: 0.1.0
+  pullPolicy: IfNotPresent
+
+# Set by root/values.yaml from global.domain. Used by the HTTPRoute only.
+domain: ""
+
+# The Secret that maps each user name to the sha256 digest of the user's token.
+# The chart does not create it. Manage users with the gpuaas-users script.
+usersSecret: gpuaas-users
+
+reconcileInterval: 5s
+
+# simulator: simulated hosts and vNodes, every response is marked demo.
+# kubevirt: each vNode is a KubeVirt VirtualMachine. KubeVirt is a prerequisite.
+backend: simulator
+
+# Test values until target hardware sizing is agreed (EAI-10185).
+sizes:
+  - {name: gpu-1x, gpus: 1, cpus: 12, memoryGi: 128, diskGi: 200, test: true}
+  - {name: gpu-8x, gpus: 8, cpus: 96, memoryGi: 1024, diskGi: 1600, test: true}
+
+simulator:
+  delay: 5s
+  hosts:
+    - {name: sim-host-a, gpuType: MI300X, totalGPUs: 8}
+    - {name: sim-host-b, gpuType: MI300X, totalGPUs: 8}
+
+kubevirt:
+  # Nodes with this label are GPU hosts.
+  hostLabel: gpuaas.silogen.ai/host=true
+  gpuType: MI300X
+  gpusPerHost: 8
+  # Permitted host device name for GPU passthrough. Empty means CPU test mode:
+  # the VMs get no GPUs.
+  gpuDeviceName: ""
+  # Ubuntu 24.04 containerDisk, pinned to the digest that the Dec 2026 CPU-VM
+  # test used.
+  image: quay.io/containerdisks/ubuntu@sha256:ea164c514b308286bdc179b403298efd2d8ae549af518a82a029e1bbb027f3a4
+  sshUser: ubuntu
+  # UEFI firmware for the VMs. Needed for GPUs with a large BAR (MI300X).
+  efi: false
+  # When set, each vNode gets a root disk of the size's diskGi: a CDI
+  # DataVolume imported from kubevirt.image on this storage class. Needs CDI.
+  # When empty, the root disk is a containerDisk of the image's own size.
+  storageClass: ""
+  # Shell commands that cloud-init runs once at the first boot of each vNode,
+  # for example to install the GPU driver and ROCm. Empty by default.
+  runcmd: []
+
+httpRoute:
+  # Exposes the API as gpuaas.<domain> on the shared https Gateway.
+  enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

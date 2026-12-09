@@ -29,6 +29,23 @@ jobs:
       - name: Helm template
         run: helm template ./root -f ${{ matrix.values }}
 
+  gpuaas-chart:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4.3.0
+
+      - name: Lint and template each backend
+        run: |
+          for backend in simulator kubevirt; do
+            echo "== backend $backend"
+            helm lint sources/gpuaas --set backend=$backend --set httpRoute.enabled=true --set domain=example.com
+            helm template gpuaas sources/gpuaas -n gpuaas --set backend=$backend > /dev/null
+          done
+
   spur-packages:
     runs-on: ubuntu-latest
     steps:
