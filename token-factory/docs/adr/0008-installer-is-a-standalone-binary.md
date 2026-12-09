@@ -33,4 +33,5 @@ is now `token-factory/`.
 - The variable `SPUR_BIN` and the justfile recipe `node-install` are removed.
 - The namespace `aims-system` and the ConfigMap `install-record` keep their
   names, so a cluster that the earlier binary installed can be upgraded and
-  removed with the new binary.
+  removed with the new binary. A profile with a new name needs its record key
+  renamed first, see the README section "Upgrade".

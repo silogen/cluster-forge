@@ -315,6 +315,21 @@ delete the `token-factory` binary.
 
 Run `install` again with the same profile. The command is idempotent.
 
+The profiles `demo` and `demo-cpu` are now `token-factory` and
+`token-factory-cpu`. The install record of a cluster that an earlier binary
+installed keeps the old name, and the new binary cannot upgrade or remove that
+profile. `uninstall token-factory-cpu` then removes nothing and exits 0. Rename
+the record entry once, before the first `install` or `uninstall` with the new
+binary:
+
+```bash
+kubectl -n aims-system get configmap install-record -o json \
+  | jq '.data["token-factory-cpu"] = .data["demo-cpu"] | del(.data["demo-cpu"])' \
+  | kubectl replace -f -
+```
+
+For `demo`, put `token-factory` and `demo` in the same command.
+
 ## Test
 
 ```bash

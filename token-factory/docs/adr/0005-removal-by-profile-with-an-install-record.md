@@ -53,8 +53,11 @@ profile that extends the recorded one goes through too.
 
 - The namespace `aims-system` stays after every uninstall. It holds the
   record only.
-- A profile that a newer binary no longer knows can still be removed, because
-  the record holds its package list.
+- A profile that a newer binary no longer knows cannot be removed or
+  upgraded. `uninstall` loads the profile file of each recorded name, and
+  `install` sees the old name as another profile that holds the same
+  packages. When a profile gets a new name, the operator renames its key in
+  the record. The README section "Upgrade" gives the command.
 - The removal plan is a pure function over the record, the profile and an
   `installed(pkg)` answer, so `record_test.go` tests it without a cluster.
 - `uninstall` in a test or a script always takes `--yes`.
