@@ -2538,8 +2538,9 @@ installer/token-factory uninstall demo-cpu
 ```
 
 The installer shows what goes, and it asks before it removes anything. Add `--yes` to
-answer the question in a script, and `--keep-data` to keep the volumes and
-the custom resource definitions.
+answer the question in a script. `--keep-data` does not keep the database:
+Helm still deletes the namespaces `workbench`, `postgres` and `dex` with their
+volumes. See the section "Remove" of the token-factory README.
 
 Do not remove the storage class `default`, and do not remove MetalLB. Gardener
 needs both. The `maxPods` value and the namespace labels do no damage, so you

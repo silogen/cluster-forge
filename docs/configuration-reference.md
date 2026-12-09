@@ -126,7 +126,7 @@ node. See [`token-factory/installer/README.md`](../token-factory/installer/READM
 | `--pull-secret <file>` | `install` | none | Docker config JSON for the Secret `aim-pull` in `aim-system`. |
 | `--no-gpu` | `install`, `validate` | off | Add `-cpu` to the profile name: `default-cpu` or `demo-cpu`, with no GPU operator. Refused when the name already ends with `-cpu`. |
 | `--smoke-test` | `install` | off | Deploy the dummy model after the install and wait until it is ready. |
-| `--keep-data` | `uninstall` | off | Keep the PVCs and the CRDs of the profile. |
+| `--keep-data` | `uninstall` | off | Do not purge the namespaces and do not delete the CRDs of the profile. Helm still deletes what a release holds: the namespaces `workbench`, `postgres` and `dex` with their PVCs and data, the generated Secrets, and the CRDs in chart templates. |
 | `--yes` | `uninstall` | off | Remove without the `Remove? [y/N]` question. Needed when stdin is not a terminal. |
 | `KUBECONFIG` | all but `list` | none | Used when `--kubeconfig` is not given. |
 | `PULL_SECRET_JSON` | `install` | empty | Same content as `--pull-secret`, as a string. |

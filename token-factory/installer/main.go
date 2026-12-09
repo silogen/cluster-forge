@@ -178,7 +178,11 @@ Options:
                        then use the profile with no AMD GPU operator. A
                        cluster with no GPU needs it.
   --smoke-test         Run the smoke test of the profile after the install.
-  --keep-data          Keep the PVCs and the CRDs of the profile.
+  --keep-data          Do not purge the namespaces and do not delete the CRDs
+                       of the profile. Helm still deletes what a release
+                       holds: the namespaces workbench, postgres and dex with
+                       their PVCs and data, the generated Secrets, and the
+                       CRDs in chart templates.
   --yes                Remove without the question. An uninstall whose stdin
                        is not a terminal needs it.
 

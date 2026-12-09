@@ -205,7 +205,7 @@ token-factory install demo --var domain=<node-ip>.nip.io \
 | `token-factory install [<profile>]` | Install the profile, `default` when the name is blank. `--var name=value` per profile variable. `--no-gpu` adds `-cpu` to the name. `--smoke-test` deploys a test model after the install. `--pull-secret <file>` makes the image pull Secret from a docker config JSON. |
 | `token-factory validate [<profile>]` | The capability check of `install`, with nothing installed. Takes the same name rules and variables. |
 | `token-factory status` | The install record and the live capability probes. |
-| `token-factory uninstall [<profile>]` | Show what goes, ask, then remove the packages of the profile. A blank name is every recorded profile. `--yes` skips the question, `--keep-data` keeps the PVCs and the CRDs. |
+| `token-factory uninstall [<profile>]` | Show what goes, ask, then remove the packages of the profile. A blank name is every recorded profile. `--yes` skips the question, `--keep-data` skips the namespace purge and the CRD delete, see [Remove](#remove). |
 | `token-factory version` | The ref that the binary was built from. |
 
 There is no `upgrade`. An upgrade is an `install` from a newer build.
@@ -247,7 +247,7 @@ capability and the packages that give it.
 
 ```bash
 token-factory uninstall demo               # shows the plan, asks, keeps the CRDs of default
-token-factory uninstall demo --keep-data   # also keeps the PVCs and the CRDs of demo
+token-factory uninstall demo --keep-data   # no namespace purge, no CRD delete
 token-factory uninstall --yes              # every recorded profile, no question
 ```
 
@@ -266,6 +266,14 @@ its delete failed after its release went, or when the Helm uninstall of its
 release stopped at the wait timeout. Helm deletes the release record also
 after a timeout, so a second `uninstall` does not find the package again.
 Delete such a CRD with `kubectl`.
+
+`--keep-data` stops the namespace purge and the CRD delete of the installer.
+It does not keep what a Helm release holds. The releases `aiwb-demo-secrets`
+and `aiwb` hold the namespaces `dex`, `postgres` and `workbench`, so Helm
+deletes them with their PVCs, the database and the generated passwords. Helm
+also deletes the CRDs in the templates of a chart, for example those of
+`aim-engine-crds`, `kserve-crds` and `kyverno`. A new install then starts with
+an empty database and new passwords. The plan does not show these namespaces.
 
 A blank name removes every recorded profile, a profile that extends another
 recorded profile before its base.
