@@ -11,10 +11,10 @@ The default install has two routes:
 
 | Route | Prompts | Backend |
 |---|---|---|
-| `default-route` | Easy and all other prompts | `llama-3.1-8b`, an `AIMService` in the cluster |
+| `default-route` | Easy and all other prompts | `llama-3.2-3b`, an `AIMService` in the cluster |
 | `hard-to-large` | Hard prompts | `gpt-5.6-terra`, behind the AMD LLM gateway (`llm-api.amd.com`) |
 
-The install also provides client API keys, per-key request quotas, a dashboard
+The install also provides client API keys, per-key token quotas, a dashboard
 admin, metrics, and a Grafana dashboard. A bootstrap Job creates every Secret
 that the install needs, so the install works with no manual steps except the
 upstream key (see [Upstream key](#upstream-key)).
@@ -60,7 +60,8 @@ Applications would own the same objects.
 `config.providers.models` lists the models. The gateway chart builds one AI
 Gateway backend for each entry from `backend_refs[0].endpoint`, which is
 `<host>:<port>`. `name` is the router model name, the `x-selected-model` value,
-and the quota `modelName`. `provider_model_id` is the id the backend expects.
+and the key of `quota.limits`. `provider_model_id` is the id the backend
+expects, the route's `modelNameOverride` and the quota `modelName`.
 `config.providers.defaults.model` is the catch-all. Names must differ.
 
 Settings that the router config has no field for are in `backends`, keyed by
@@ -72,10 +73,29 @@ overlay values file. Helm replaces lists, so each list must be complete.
 
 ### Small model
 
-`smallModel.aim` renders an `AIMService` named `aim-llama-3-1-8b` in namespace
-`semantic-router`. KServe exposes it as Service `aim-llama-3-1-8b-predictor` on
-port 80, which is the endpoint of `llama-3.1-8b`. The model download job reads
-`HF_TOKEN` from Secret `hf-token`, key `token`, when that Secret exists:
+`smallModel.aim` renders an `AIMService` named `aim-llama-3-2-3b` in namespace
+`semantic-router`. KServe exposes it as Service `aim-llama-3-2-3b-predictor` on
+port 80, which is the endpoint of `llama-3.2-3b`.
+
+`smallModel.aim.platform` picks the image and resources from
+`smallModel.aim.platforms`. Both serve `meta-llama/Llama-3.2-3B-Instruct`:
+
+| Platform | Runs on | Resources |
+|---|---|---|
+| `epyc` (default) | CPU, such as a node without GPUs | 6 to 12 CPUs, 24 to 32 GiB |
+| `instinct` | One AMD Instinct GPU | `amd.com/gpu: 1` |
+
+To serve the model on a GPU, set it in the overlay values file:
+
+```yaml
+smallModel:
+  aim:
+    platform: instinct
+```
+
+Llama models are gated on Hugging Face. The model download job reads
+`HF_TOKEN` from Secret `hf-token`, key `token`, so create it before the model
+starts:
 
 ```bash
 kubectl -n semantic-router create secret generic hf-token --from-literal=token=<token>
@@ -152,17 +172,17 @@ A missing or invalid key returns 401.
 
 ## Quota
 
-The `QuotaPolicy` counts requests for each client key and model. The defaults
-are `quota.limit: 1000` for each hour, and 100 for `gpt-5.6-terra`
-(`quota.limits`). Requests over the limit are rejected. Set
+The `QuotaPolicy` is a token budget for each client key and model: each
+response charges its `total_tokens`. The defaults are `quota.limit: 200000`
+tokens for each hour, and 50000 for `gpt-5.6-terra` (`quota.limits`). Once a
+budget is spent, requests get 429 until the window ends. Set
 `quota.shadowMode: true` to count without rejecting, and `quota.enabled: false`
-to remove the policy.
+to remove the policy. Policy changes apply without restarts.
 
-Enforcement needs the `envoy-ai-gateway-ratelimit` Application. Without it the
-`QuotaPolicy` loads and requests succeed. The Service name
-`envoy-ai-gateway-ratelimit.envoy-gateway-system` is fixed in the chart. The
-controller build for this blueprint counts requests for a distinct client
-bucket. Leave token limits unset.
+Enforcement needs the `envoy-ai-gateway-ratelimit` Application and AI Gateway
+v1.2.0 or later, which charges each client its own tokens. Without the
+Application the `QuotaPolicy` loads and requests succeed. The Service name
+`envoy-ai-gateway-ratelimit.envoy-gateway-system` is fixed in the chart.
 
 `examples/quota-tiers-example.md` shows a different limit per model and a
 higher limit for one named client. For that policy, set `quota.enabled` to
@@ -238,7 +258,7 @@ in the values. The router does not proxy the request.
 | `AIGatewayRoute` `semantic-router` | `gateway-routing.yaml` | matches `x-selected-model` |
 | `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
-| `QuotaPolicy` `semantic-router` | `quota.yaml` | request limits |
+| `QuotaPolicy` `semantic-router` | `quota.yaml` | token budgets |
 | `AIMService` | `aimservice.yaml` | the small model |
 | `Job` `sr-bootstrap` | `bootstrap.yaml` | creates the Secrets |
 

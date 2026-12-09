@@ -1,13 +1,18 @@
 {{- if .Values.smallModel.aim.enabled }}
+{{- $aim := .Values.smallModel.aim -}}
+{{- $platform := index $aim.platforms $aim.platform -}}
+{{- if not $platform -}}
+{{- fail (printf "smallModel.aim.platform %q is not a key of smallModel.aim.platforms" $aim.platform) -}}
+{{- end }}
 # The small model, served by the AIM engine. KServe exposes it as Service
 # <name>-predictor on port 80.
 apiVersion: aim.eai.amd.com/v1alpha2
 kind: AIMService
 metadata:
-  name: {{ .Values.smallModel.aim.name }}
+  name: {{ $aim.name }}
   namespace: semantic-router
 spec:
-  {{- toYaml .Values.smallModel.aim.spec | nindent 2 }}
+  {{- toYaml (mergeOverwrite (deepCopy $aim.spec) (deepCopy ($platform.spec | default dict))) | nindent 2 }}
   model:
-    image: {{ .Values.smallModel.aim.image | quote }}
+    image: {{ $platform.image | quote }}
 {{- end }}

@@ -115,10 +115,13 @@ backends:
 smallModel:
   aim:
     enabled: true
-    name: aim-llama-3-1-8b
-    image: docker.io/amdenterpriseai/aim-meta-llama-llama-3-1-8b-instruct:0.11.1
-    # AIMService spec fields besides model.image. The model download job reads
-    # HF_TOKEN from Secret hf-token (key token) when it exists.
+    name: aim-llama-3-2-3b
+    # Selects an entry of platforms: epyc runs on CPU, instinct needs one AMD
+    # GPU. Both serve meta-llama/Llama-3.2-3B-Instruct, so the router config
+    # is the same for either.
+    platform: epyc
+    # AIMService spec fields shared by every platform. The model download job
+    # reads HF_TOKEN from Secret hf-token (key token) when it exists.
     spec:
       replicas: 1
       caching:
@@ -130,15 +133,35 @@ smallModel:
                 name: hf-token
                 key: token
                 optional: true
-      profile:
-        selector:
-          minimumType: unoptimized
-          acceleratorCount: 1
-      resources:
-        requests:
-          amd.com/gpu: "1"
-        limits:
-          amd.com/gpu: "1"
+    # Per platform: model image, and spec fields merged over spec.
+    platforms:
+      epyc:
+        image: docker.io/amdenterpriseai/aim-epyc-meta-llama-llama-3-2-3b-instruct:0.13.0
+        spec:
+          profile:
+            selector:
+              minimumType: unoptimized
+              acceleratorType: cpu
+          # Sized for a 16 vCPU, 96 GiB node that also runs the platform.
+          resources:
+            requests:
+              cpu: "6"
+              memory: 24Gi
+            limits:
+              cpu: "12"
+              memory: 32Gi
+      instinct:
+        image: docker.io/amdenterpriseai/aim-meta-llama-llama-3-2-3b-instruct:0.11.1
+        spec:
+          profile:
+            selector:
+              minimumType: unoptimized
+              acceleratorCount: 1
+          resources:
+            requests:
+              amd.com/gpu: "1"
+            limits:
+              amd.com/gpu: "1"
 
 # Creates the Secrets below when they are absent, and never changes one that
 # exists. Read the values with kubectl; see the README.
@@ -167,18 +190,19 @@ bootstrap:
   upstreamKey:
     secretName: semantic-router-upstream-key
 
-# QuotaPolicy counts requests per client key and model. It needs the
-# envoy-ai-gateway-ratelimit Application, which extraApps.yaml adds.
+# QuotaPolicy: a token budget (total_tokens) per client key and model. It needs
+# the envoy-ai-gateway-ratelimit Application, which extraApps.yaml adds.
 # Requires routing.mode aigw.
 quota:
   enabled: true
-  # true counts requests and rejects none.
+  # true counts tokens and rejects no request.
   shadowMode: false
-  limit: 1000
+  limit: 200000
+  # 1s, 1m, 1h, 1d, 1w, 1mo or 1y.
   duration: 1h
-  # Per-model limits, keyed by model name. Other models use `limit`.
+  # Per-model limits, keyed by router model name. Other models use `limit`.
   limits:
-    gpt-5.6-terra: 100
+    gpt-5.6-terra: 50000
 
 # A Grafana dashboard ConfigMap for the cluster Grafana sidecar.
 monitoring:
@@ -202,14 +226,14 @@ config:
         bind_address: "0.0.0.0"
   providers:
     defaults:
-      model: &modelSmall llama-3.1-8b
+      model: &modelSmall llama-3.2-3b
     models:
       - name: *modelSmall
-        provider_model_id: meta-llama/Llama-3.1-8B-Instruct
+        provider_model_id: meta-llama/Llama-3.2-3B-Instruct
         backend_refs:
           - name: "primary"
             provider: vllm
-            endpoint: "aim-llama-3-1-8b-predictor.semantic-router.svc.cluster.local:80"
+            endpoint: "aim-llama-3-2-3b-predictor.semantic-router.svc.cluster.local:80"
             protocol: "http"
             weight: 100
       - name: &modelLarge gpt-5.6-terra

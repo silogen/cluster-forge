@@ -1,7 +1,7 @@
 # Example: routing by prompt complexity
 
 The blueprint's `values.yaml` ships this sample. `gpt-5.6-terra` is the hard
-model. `llama-3.1-8b` is the catch-all, so it also serves easy prompts. The
+model. `llama-3.2-3b` is the catch-all, so it also serves easy prompts. The
 gateway chart builds one route per entry of `config.providers.models`.
 
 Override `config.providers` and `config.recipes` together in the overlay values

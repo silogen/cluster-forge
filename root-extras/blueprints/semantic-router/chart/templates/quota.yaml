@@ -1,6 +1,6 @@
 {{- if and (eq .Values.routing.mode "aigw") .Values.quota.enabled }}
-# shadowMode true counts requests and does not reject them. Set quota.shadowMode
-# to false after the controller counts tokens for a Distinct client bucket.
+# Charges total_tokens for each client key and model. modelName must match the
+# route's modelNameOverride.
 apiVersion: aigateway.envoyproxy.io/v1alpha1
 kind: QuotaPolicy
 metadata:
@@ -15,7 +15,7 @@ spec:
     {{- end }}
   perModelQuotas:
     {{- range $model := .Values.config.providers.models }}
-    - modelName: {{ $model.name | quote }}
+    - modelName: {{ $model.provider_model_id | default $model.name | quote }}
       quota:
         mode: Shared
         bucketRules:
