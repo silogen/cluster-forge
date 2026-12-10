@@ -66,19 +66,6 @@ CF=/path/to/cluster-forge
 S=$CF/root-extras/blueprints/semantic-router
 ```
 
-Enable the AI Gateway extension in Envoy Gateway, then restart it:
-
-```bash
-kubectl -n envoy-gateway-system get cm envoy-gateway-config \
-  -o jsonpath='{.data.envoy-gateway\.yaml}' > envoy-gateway.yaml
-yq -i '.extensionApis = {"enableBackend": true, "enableLua": true} |
-  .extensionManager = (load("'$CF'/root/values.yaml") | .apps["envoy-gateway"].valuesObject.config.envoyGateway.extensionManager)' \
-  envoy-gateway.yaml
-kubectl -n envoy-gateway-system create cm envoy-gateway-config \
-  --from-file=envoy-gateway.yaml --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n envoy-gateway-system rollout restart deploy/envoy-gateway
-```
-
 Install the AI Gateway CRDs, the controller, and the rate-limit service:
 
 ```bash
@@ -97,6 +84,20 @@ helm template ratelimit $CF/sources/envoy-ai-gateway-ratelimit/0.1.0 -n envoy-ga
 
 Keep `aieg.yaml` and apply that file again rather than a new render: each
 render generates new seeds and a new webhook CA.
+
+Enable the AI Gateway extension in Envoy Gateway, then restart it. The
+extension watches the AI Gateway CRDs, which must exist before the restart:
+
+```bash
+kubectl -n envoy-gateway-system get cm envoy-gateway-config \
+  -o jsonpath='{.data.envoy-gateway\.yaml}' > envoy-gateway.yaml
+yq -i '.extensionApis = {"enableBackend": true, "enableLua": true} |
+  .extensionManager = (load("'$CF'/root/values.yaml") | .apps["envoy-gateway"].valuesObject.config.envoyGateway.extensionManager)' \
+  envoy-gateway.yaml
+kubectl -n envoy-gateway-system create cm envoy-gateway-config \
+  --from-file=envoy-gateway.yaml --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n envoy-gateway-system rollout restart deploy/envoy-gateway
+```
 
 Create the namespace and the Hugging Face token for the gated small model:
 
