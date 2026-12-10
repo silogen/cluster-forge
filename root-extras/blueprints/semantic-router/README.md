@@ -274,7 +274,7 @@ in the values. The router does not proxy the request.
 | `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
 | `ConfigMap`, `Deployment`, `Service` `<backend>-key-proxy` | `upstream-key-proxy.yaml` | upstream key proxy, one per model with `apiKeyType: Header` |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
-| `QuotaPolicy` `semantic-router` | `quota.yaml` | token budgets |
+| `QuotaPolicy` `<backend>` | `quota.yaml` | token budgets, one policy per model |
 | `Deployment`, `Service`, `PersistentVolumeClaim` | `vllm.yaml` | the small model, with `smallModel.vllm` |
 | `AIMService` | `aimservice.yaml` | the small model, with `smallModel.aim` |
 | `Job` `sr-bootstrap` | `bootstrap.yaml` | creates the Secrets |

@@ -15,23 +15,22 @@ small and large models.
 
 ## The config
 
+One policy per backend. A policy applies each of its `perModelQuotas` entries to
+every backend in `targetRefs`. In `Shared` mode a request passes while any
+matching bucket has quota, so a bucket that no request charges keeps admitting
+requests.
+
 ```yaml
 apiVersion: aigateway.envoyproxy.io/v1alpha1
 kind: QuotaPolicy
 metadata:
-  name: semantic-router
+  name: todo-small-model-tiers
   namespace: semantic-router
 spec:
   targetRefs:
-    # One entry per AIServiceBackend you want quota enforcement on — a plain
-    # list, same shape as the blueprint's single-model targetRefs, just more
-    # of them.
     - group: aigateway.envoyproxy.io
       kind: AIServiceBackend
       name: todo-small-model
-    - group: aigateway.envoyproxy.io
-      kind: AIServiceBackend
-      name: todo-large-model
   perModelQuotas:
     # modelName is the model id.
     - modelName: TODO-small-model
@@ -57,6 +56,18 @@ spec:
             quota:
               limit: 50000
               duration: 1h
+---
+apiVersion: aigateway.envoyproxy.io/v1alpha1
+kind: QuotaPolicy
+metadata:
+  name: todo-large-model-tiers
+  namespace: semantic-router
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: todo-large-model
+  perModelQuotas:
     - modelName: TODO-large-model
       quota:
         mode: Shared
@@ -102,9 +113,9 @@ Distinct. Test your deployed controller in shadow mode before enforcing tiers.
 
 ## Add quota entries for each backend
 
-Add each metered `AIServiceBackend` to `targetRefs` and add a matching
-`perModelQuotas` entry. Match its `modelName` to the route's
-model `id`. Do not assume an omitted entry is unmetered; test your
+Add one `QuotaPolicy` for each metered `AIServiceBackend`, with only that
+backend in `targetRefs` and only its model in `perModelQuotas`. Match its
+`modelName` to the route's model `id`. Do not assume an omitted entry is unmetered; test your
 controller's behavior before relying on that.
 
 ## One budget across routed models

@@ -1,20 +1,21 @@
 {{- if and (eq .Values.routing.mode "aigw") .Values.quota.enabled }}
-# Charges total_tokens for each client key and model. modelName must match the
-# route's modelNameOverride.
+{{- range $model := .Values.config.providers.models }}
+{{- $backend := include "semantic-router-gateway.backendName" $model.name }}
+# Charges total_tokens for each client key. modelName must match the route's
+# modelNameOverride. One policy per backend: a policy applies every
+# perModelQuotas entry to every target, and in Shared mode an uncharged bucket
+# keeps admitting requests.
 apiVersion: aigateway.envoyproxy.io/v1alpha1
 kind: QuotaPolicy
 metadata:
-  name: semantic-router
+  name: {{ $backend }}
   namespace: semantic-router
 spec:
   targetRefs:
-    {{- range $model := .Values.config.providers.models }}
     - group: aigateway.envoyproxy.io
       kind: AIServiceBackend
-      name: {{ include "semantic-router-gateway.backendName" $model.name }}
-    {{- end }}
+      name: {{ $backend }}
   perModelQuotas:
-    {{- range $model := .Values.config.providers.models }}
     - modelName: {{ $model.provider_model_id | default $model.name | quote }}
       quota:
         mode: Shared
@@ -27,5 +28,6 @@ spec:
             quota:
               limit: {{ index $.Values.quota.limits $model.name | default $.Values.quota.limit }}
               duration: {{ $.Values.quota.duration }}
-    {{- end }}
+---
+{{- end }}
 {{- end }}
