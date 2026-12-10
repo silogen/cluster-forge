@@ -39,7 +39,8 @@ This directory contains CI/CD workflows for cluster-forge.
   - Computes next semantic version (`ietf-tools/semver-action`) unless `version_override` is set.
   - Generates SBOM via `sbom/generate-sbom.sh` and renames it to `sbom-<version>-<short-sha>.md`.
   - Packages `root/`, `scripts/`, and `sources/` into `release-enterprise-ai-<version>.tar.gz`.
-  - Creates a GitHub **prerelease** (`--prerelease`) with both assets on the same `gh release create` call. `gh` uploads the assets, then publishes. Immutable releases reject an asset added after publication.
+  - Builds the `token-factory` binaries for `linux-amd64`, `linux-arm64` and `darwin-arm64` and writes `token-factory-sha256sum.txt`. It checks that the `linux-amd64` binary prints the release tag. A failed build stops the job before the release exists.
+  - Creates a GitHub **prerelease** (`--prerelease`) with all assets on the same `gh release create` call. `gh` uploads the assets, then publishes. Immutable releases reject an asset added after publication.
   - Prereleases do not become GitHub Latest, so arbitrary tags from this workflow cannot replace the current Latest release.
 
 ### `shellcheck.yaml`
