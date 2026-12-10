@@ -7,11 +7,11 @@ extraApps:
   semantic-router:
     project: default
     sources:
-      # Upstream router and dashboard chart.
-      - repoURL: https://github.com/vllm-project/semantic-router.git
-        path: deploy/helm/semantic-router
-        # Config schema v0.5. values.yaml pins both image tags to this commit.
-        targetRevision: "9968ac62a50aa0f79385b079f59170906d849a0c"
+      # Upstream router and dashboard release chart. values.yaml pins both
+      # image tags to the same release.
+      - repoURL: ghcr.io/vllm-project/charts
+        chart: semantic-router
+        targetRevision: "0.5.0"
         helm:
           ignoreMissingValueFiles: true
           valueFiles:

@@ -1,7 +1,8 @@
 {{- if .Values.bootstrap.enabled }}
-# Creates the client key, dashboard admin and upstream key Secrets when they are
-# absent. Random values never reach git, and a later run keeps every Secret
-# that exists. ArgoCD runs the Job as a Sync hook before the other resources.
+# Creates the client key, dashboard admin, dashboard management token and
+# upstream key Secrets when they are absent. Random values never reach git, and
+# a later run keeps every Secret that exists. ArgoCD runs the Job as a Sync hook
+# before the other resources.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -27,6 +28,7 @@ rules:
     resourceNames:
       - {{ .Values.bootstrap.clientKeys.secretName }}
       - {{ .Values.bootstrap.dashboardAdmin.secretName }}
+      - {{ .Values.dashboard.managementApi.existingSecret }}
       - {{ .Values.bootstrap.upstreamKey.secretName }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -86,6 +88,8 @@ spec:
                 --from-literal=name={{ .Values.bootstrap.dashboardAdmin.name | quote }} \
                 --from-literal=password="$(rand 32)" \
                 --from-literal=jwt-secret="$(rand 64)"
+              ensure {{ .Values.dashboard.managementApi.existingSecret }} \
+                --from-literal=token="$(rand 64)"
               ensure {{ .Values.bootstrap.upstreamKey.secretName }} \
                 --from-literal=apiKey=unset
 {{- end }}

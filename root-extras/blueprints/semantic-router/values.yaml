@@ -12,8 +12,8 @@ persistence:
   storageClassName: ""
 
 image:
-  # Same commit as targetRevision in extraApps.yaml. Config schema is v0.5.
-  tag: "9968ac62a50aa0f79385b079f59170906d849a0c"
+  # Same release as targetRevision in extraApps.yaml.
+  tag: "v0.5.0"
 
 # The router serves Envoy's ext_proc gRPC on port 50051 for sr-gateway. The
 # chart default, standalone, serves no ext_proc, so sr-gateway would skip the
@@ -36,7 +36,12 @@ extraEnv:
 dashboard:
   enabled: true
   image:
-    tag: "9968ac62a50aa0f79385b079f59170906d849a0c"
+    tag: "v0.5.0"
+
+  # The chart generates this token with lookup, which ArgoCD does not run, so
+  # the token would change on every sync. The bootstrap Job creates it once.
+  managementApi:
+    existingSecret: semantic-router-dashboard-management
 
   # Keeps the admin account, evaluation runs, and workflows across pod restarts.
   persistence:

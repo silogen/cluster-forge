@@ -300,8 +300,8 @@ chart does not apply it.
 StorageClass applies. The value `"-"` stores an explicit empty class, and the
 PVC stays Pending. Set a real class name when the cluster has no default.
 
-## Chart commit
+## Chart release
 
-`targetRevision` in `extraApps.yaml` and both image tags in `values.yaml` use
-one commit. Config schema is v0.5. Bump the chart commit and both image tags
-together. The chart default tag is `latest`.
+`targetRevision` in `extraApps.yaml` is the upstream release chart
+`oci://ghcr.io/vllm-project/charts/semantic-router`. Both image tags in
+`values.yaml` use the same release. Bump the three together.
