@@ -11,7 +11,7 @@
 #   PROFILE=demo ./8-preflight.sh      # the GPU profile
 #
 # Environment:
-#   PROFILE            Spur profile to install (default demo-cpu). A name that
+#   PROFILE            Token Factory profile (default demo-cpu). A name that
 #                      ends with -cpu installs no GPU operator, so the check
 #                      for a single device plugin is then a note, not a fault.
 #   NEED_POD_SLOTS     free pod slots the platform needs (default 60)
@@ -60,12 +60,13 @@ for t in kubectl python3; do
   fi
 done
 
-# Spur builds its binary from the charts, so it needs these three as well.
+# The token-factory build puts the charts in its binary, so it needs these
+# three as well.
 for t in go helm just; do
   if command -v "$t" >/dev/null 2>&1; then
     ok "$t is on PATH"
   else
-    warn "$t is not on PATH. 'just all' in spur/ needs it."
+    warn "$t is not on PATH. 'just all' in token-factory/ needs it."
   fi
 done
 

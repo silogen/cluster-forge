@@ -1,0 +1,5 @@
+# `just assets` copies the charts here from token-factory/packages. They are
+# a copy, so they stay out of git; the release build makes them.
+/assets/*
+!/assets/.gitkeep
+/token-factory
