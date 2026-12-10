@@ -1,0 +1,93 @@
+{{- if eq .Values.routing.mode "aigw" }}
+{{- range $model := .Values.config.providers.models }}
+{{- $cfg := index $.Values.backends $model.name | default dict }}
+{{- if and $cfg.apiKeySecret (eq ($cfg.apiKeyType | default "") "Header") }}
+{{- $name := printf "%s-key-proxy" (include "semantic-router-gateway.backendName" $model.name) }}
+{{- $host := include "semantic-router-gateway.host" $model }}
+{{- $header := required (printf "backends.%s.apiKeyHeader is required when apiKeyType is Header" $model.name) $cfg.apiKeyHeader }}
+{{- $p := $.Values.upstreamKeyProxy }}
+{{- $config := include "semantic-router-gateway.keyProxyConfig" (dict "host" $host "port" (include "semantic-router-gateway.port" $model) "header" $header "tls" $cfg.tls) }}
+---
+# Sends the upstream key in a header that BackendSecurityPolicy cannot set.
+# Envoy reads the key file once at start; restart the Deployment after the
+# Secret changes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: semantic-router
+data:
+  envoy.yaml: |
+    {{- $config | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: semantic-router
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+      annotations:
+        checksum/config: {{ $config | sha256sum }}
+    spec:
+      containers:
+        - name: envoy
+          image: {{ $p.image | quote }}
+          args: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          resources:
+            {{- toYaml $p.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/envoy
+              readOnly: true
+            - name: upstream-key
+              mountPath: /etc/upstream-key
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: upstream-key
+          secret:
+            secretName: {{ $cfg.apiKeySecret }}
+            items:
+              - key: apiKey
+                path: apiKey
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: semantic-router
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- end }}
+{{- end }}
+{{- end }}

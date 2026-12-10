@@ -99,14 +99,31 @@ routing:
 # plain-HTTP Service.
 backends:
   gpt-5.6-terra:
-    # Terminate TLS to the endpoint host (BackendTLSPolicy, system CA bundle).
+    # Terminate TLS to the endpoint host, verified against the system CA bundle.
     tls: true
     # Chat completions path is <prefix>/chat/completions.
     schemaPrefix: /openai/deployments/dvue-aoai-001-gpt-5.6-terra
-    # The gateway injects this Secret's key `apiKey` into the upstream request.
-    # apiKeyType Authorization sends a bearer token; AzureAPIKey sends api-key.
+    # This Secret's key `apiKey` is added to the upstream request.
+    # apiKeyType Authorization sends a bearer token and AzureAPIKey sends
+    # api-key, both from the gateway. Header sends header apiKeyHeader from
+    # the upstream key proxy (upstreamKeyProxy). The AMD LLM gateway accepts
+    # only Ocp-Apim-Subscription-Key.
     apiKeySecret: semantic-router-upstream-key
-    apiKeyType: Authorization
+    apiKeyType: Header
+    apiKeyHeader: Ocp-Apim-Subscription-Key
+
+# Envoy in front of each backend with apiKeyType Header. The gateway sends it
+# plain HTTP; it adds the key header and the upstream TLS.
+upstreamKeyProxy:
+  # Same Envoy build as the Envoy Gateway proxies.
+  image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
 
 # The small model runs in the cluster, served by vllm (vllm serve on CPU) or
 # aim (an AIMService). Enable one; the router model endpoint below must match

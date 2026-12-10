@@ -65,7 +65,8 @@ expects, the route's `modelNameOverride` and the quota `modelName`.
 `config.providers.defaults.model` is the catch-all. Names must differ.
 
 Settings that the router config has no field for are in `backends`, keyed by
-model name: `tls`, `schemaPrefix`, `apiKeySecret` and `apiKeyType`.
+model name: `tls`, `schemaPrefix`, `apiKeySecret`, `apiKeyType` and
+`apiKeyHeader`.
 
 To use other models, override `config.providers.models`,
 `config.providers.defaults`, `config.recipes` and `backends` together in the
@@ -111,11 +112,12 @@ the model to its Service.
 
 ### Large model
 
-The large model is a route to the AMD LLM gateway. The gateway chart renders a
-`Backend` for `llm-api.amd.com:443`, a `BackendTLSPolicy`, an `AIServiceBackend`
-with the path prefix `/openai/deployments/<deployment>`, and a
-`BackendSecurityPolicy` that adds the upstream key. The client key stops at
-`sr-gateway`.
+The large model is a route to the AMD LLM gateway, which accepts the key only
+in header `Ocp-Apim-Subscription-Key`. The gateway chart renders an
+`AIServiceBackend` with the path prefix `/openai/deployments/<deployment>` and
+a `Backend` for the upstream key proxy `gpt-5-6-terra-key-proxy`. The proxy is
+an Envoy `Deployment` that adds the key header and opens TLS to
+`llm-api.amd.com:443`. The client key stops at `sr-gateway`.
 
 #### Upstream key
 
@@ -126,11 +128,18 @@ model fails until you replace it:
 ```bash
 kubectl -n semantic-router create secret generic semantic-router-upstream-key \
   --from-literal=apiKey="$LLM_API_KEY" --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n semantic-router rollout restart deployment gpt-5-6-terra-key-proxy
 ```
 
-`backends.<model>.apiKeyType` selects the header: `Authorization` sends
-`Authorization: Bearer <key>` and `AzureAPIKey` sends `api-key: <key>`. The AI
-Gateway cannot send `Ocp-Apim-Subscription-Key`.
+The proxy reads the key once at start, so restart it after every key change.
+
+`backends.<model>.apiKeyType` selects how the key is sent:
+
+| `apiKeyType` | Header | Sent by |
+|---|---|---|
+| `Authorization` | `Authorization: Bearer <key>` | `BackendSecurityPolicy` on the AI Gateway |
+| `AzureAPIKey` | `api-key: <key>` | `BackendSecurityPolicy` on the AI Gateway |
+| `Header` | `<apiKeyHeader>: <key>` | the upstream key proxy (`upstreamKeyProxy`) |
 
 ## API keys
 
@@ -261,6 +270,7 @@ in the values. The router does not proxy the request.
 | `EnvoyExtensionPolicy` `sr-gateway-extproc` | `sr-gateway-extproc.yaml` | calls the router on port 50051 |
 | `AIGatewayRoute` `semantic-router` | `gateway-routing.yaml` | matches `x-selected-model` |
 | `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
+| `ConfigMap`, `Deployment`, `Service` `<backend>-key-proxy` | `upstream-key-proxy.yaml` | upstream key proxy, one per model with `apiKeyType: Header` |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
 | `QuotaPolicy` `semantic-router` | `quota.yaml` | token budgets |
 | `Deployment`, `Service`, `PersistentVolumeClaim` | `vllm.yaml` | the small model, with `smallModel.vllm` |

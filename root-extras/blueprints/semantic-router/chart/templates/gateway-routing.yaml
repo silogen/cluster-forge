@@ -94,6 +94,11 @@ spec:
 {{- range $model := $models }}
 {{- $name := include "semantic-router-gateway.backendName" $model.name }}
 {{- $cfg := index $.Values.backends $model.name | default dict }}
+{{- $keyType := $cfg.apiKeyType | default "Authorization" }}
+{{- if not (has $keyType (list "Authorization" "AzureAPIKey" "Header")) }}
+{{- fail (printf "backends.%s.apiKeyType must be Authorization, AzureAPIKey or Header" $model.name) }}
+{{- end }}
+{{- $keyProxy := and $cfg.apiKeySecret (eq $keyType "Header") }}
 ---
 apiVersion: aigateway.envoyproxy.io/v1beta1
 kind: AIServiceBackend
@@ -119,9 +124,15 @@ metadata:
 spec:
   endpoints:
     - fqdn:
+        {{- if $keyProxy }}
+        # The key proxy adds the upstream key and the TLS.
+        hostname: {{ $name }}-key-proxy.semantic-router.svc.cluster.local
+        port: 80
+        {{- else }}
         hostname: {{ include "semantic-router-gateway.host" $model }}
         port: {{ include "semantic-router-gateway.port" $model }}
-{{- if $cfg.tls }}
+        {{- end }}
+{{- if and $cfg.tls (not $keyProxy) }}
 ---
 # Without this Envoy talks plaintext to the TLS port. It also supplies the SNI
 # name and verifies the upstream certificate against the system trust store.
@@ -139,7 +150,7 @@ spec:
     wellKnownCACertificates: System
     hostname: {{ include "semantic-router-gateway.host" $model }}
 {{- end }}
-{{- if $cfg.apiKeySecret }}
+{{- if and $cfg.apiKeySecret (not $keyProxy) }}
 ---
 # The gateway holds the upstream key. The client key stops at sr-gateway.
 apiVersion: aigateway.envoyproxy.io/v1beta1
@@ -152,7 +163,7 @@ spec:
     - group: aigateway.envoyproxy.io
       kind: AIServiceBackend
       name: {{ $name }}
-  {{- if eq ($cfg.apiKeyType | default "Authorization") "AzureAPIKey" }}
+  {{- if eq $keyType "AzureAPIKey" }}
   type: AzureAPIKey
   azureAPIKey:
     secretRef:
