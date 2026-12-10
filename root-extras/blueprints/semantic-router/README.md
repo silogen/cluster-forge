@@ -181,7 +181,9 @@ curl https://sr.<domain>/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-A missing or invalid key returns 401.
+A missing or invalid key returns 401. The model names `auto` and `vllm-sr/auto`
+select a model with the router. A configured model name, such as
+`llama-3.2-3b`, goes to that model.
 
 ## Quota
 

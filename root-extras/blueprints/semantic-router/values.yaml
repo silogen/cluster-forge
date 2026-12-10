@@ -296,6 +296,13 @@ config:
             endpoint: "llm-api.amd.com:443"
             protocol: "https"
             weight: 100
+  # Request model names that the default recipe routes. A configured model
+  # name skips routing and goes to that model.
+  entrypoints:
+    - api: chat
+      model_names: ["auto", "vllm-sr/auto"]
+      recipe: default
+      default: true
   recipes:
     - name: default
       signals:
