@@ -9,7 +9,7 @@
 #   ./8-prepare.sh --dry-run        show each change
 #   ./8-prepare.sh                  make the changes
 #   ./8-prepare.sh --gpu            also remove a single AMD device plugin,
-#                                 which the demo profile needs and demo-cpu
+#                                 which the token-factory profile needs and token-factory-cpu
 #                                 does not
 #
 # Environment:
@@ -279,8 +279,8 @@ elif (( ! WITH_GPU )); then
   for entry in "${DP_DAEMONSETS[@]}"; do
     note "found DaemonSet ${entry// //}, left alone"
   done
-  note "the demo-cpu profile installs no GPU operator, so this is correct."
-  note "run with --gpu before the demo profile."
+  note "the token-factory-cpu profile installs no GPU operator, so this is correct."
+  note "run with --gpu before the token-factory profile."
 else
   for entry in "${DP_DAEMONSETS[@]}"; do
     read -r ns name <<<"$entry"

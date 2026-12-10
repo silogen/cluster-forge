@@ -46,12 +46,12 @@ The nodes have no GPU, so the round uses the `-cpu` profiles through `--no-gpu`.
 ```bash
 token-factory list
 token-factory validate --no-gpu        # validates default-cpu
-token-factory validate demo --no-gpu --var domain=<ip>.nip.io   # validates demo-cpu
+token-factory validate token-factory --no-gpu --var domain=<ip>.nip.io   # validates token-factory-cpu
 token-factory install --no-gpu --smoke-test
 token-factory status
-token-factory install demo --no-gpu --var domain=<ip>.nip.io \
+token-factory install token-factory --no-gpu --var domain=<ip>.nip.io \
                     --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node ip>
-token-factory uninstall demo-cpu --yes     # the base profile and its CRDs must stay
+token-factory uninstall token-factory-cpu --yes   # the base profile and its CRDs must stay
 token-factory uninstall                    # shows the plan and asks; answer n, then y
 token-factory status                       # no profile is recorded
 ```
@@ -66,14 +66,14 @@ the disk, see [Open items](future-work.md#open-items).
 
 Checks of the round:
 
-- After `install demo --no-gpu`, `aim-system` holds no accelerator detector
+- After `install token-factory --no-gpu`, `aim-system` holds no accelerator detector
   DaemonSet: the `-cpu` profiles turn it off, because they hold no
   node-feature-discovery to read its result. See
   [Open items](future-work.md#open-items).
-- After `install demo --no-gpu`, `just smoke-ui` passes. Its step 8 checks
-  that a model route gives 401 without a token. `just show-token-demo`
-  prints a token and a curl example, and that curl gives HTTP 200 on a
-  deployed model.
+- After `install token-factory --no-gpu`, `just smoke-ui` passes. Its step 9 checks
+  that a model route gives 401 without a key and with a wrong key.
+  `just api-key add <client>` prints a key and a curl example, and that curl
+  gives HTTP 200 on a deployed model.
 - `uninstall` with no name and no `--yes` shows the plan and asks. After `n`
   nothing went away; after `y`, `status` reports no profile.
 

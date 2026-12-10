@@ -1,0 +1,37 @@
+{{- if not (has .Values.modelAuth (list "apiKey" "jwt")) }}
+{{- fail (printf "modelAuth must be apiKey or jwt, not %q" .Values.modelAuth) }}
+{{- end }}
+{{- if eq .Values.modelAuth "apiKey" }}
+{{- $chart := index .Values "aiwb-chart" }}
+# The aiwb chart puts no access control on the model routes of
+# workloads.<domain>. This policy asks for an API key on every route that
+# aim-engine makes in the namespace of the policy. A targetSelector without
+# namespaces selects only that namespace, the same limit as workloads-jwt.
+# Each entry of the Secret is one client name and its key.
+# scripts/api-key.sh makes the Secret and its entries, Helm does not. When the
+# Secret does not exist, Envoy Gateway refuses each request on these routes.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: workloads-api-key
+  namespace: {{ $chart.defaultNamespace }}
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchExpressions:
+        - key: aim.eai.amd.com/service
+          operator: Exists
+  apiKeyAuth:
+    credentialRefs:
+      - group: ""
+        kind: Secret
+        name: model-api-keys
+    # An OpenAI client sends "Authorization: Bearer <key>". Envoy removes the
+    # "Bearer " prefix before it compares the key.
+    extractFrom:
+      - headers:
+          - Authorization
+    # The model does not get the key.
+    sanitize: true
+{{- end }}

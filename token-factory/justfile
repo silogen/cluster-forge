@@ -39,7 +39,7 @@ test: assets
 clean:
     rm -rf {{ assets }} {{ bin }}
 
-# Install a profile on the cluster of KUBECONFIG, for example: just install demo --no-gpu --var domain=x
+# Install a profile on the cluster of KUBECONFIG, for example: just install token-factory --no-gpu --var domain=x
 install *args:
     {{ bin }} install "$@"
 
@@ -47,21 +47,21 @@ install *args:
 smoke:
     tests/smoke.sh
 
-# The same smoke test on a demo cluster.
-smoke-demo:
+# The same smoke test on a token-factory cluster.
+smoke-token-factory:
     NAMESPACE=workbench tests/smoke.sh
 
 # A real model on a GPU cluster with the default profile.
 smoke-gpu:
     AIM_OBJECT=tests/aimservice-gpu.yaml tests/smoke.sh
 
-# Login, API, deploy and chat on a demo cluster.
+# Login, API, deploy, chat and API key on a token-factory cluster.
 smoke-ui:
     tests/smoke-ui.sh
 
-# Print a token for the model routes of a demo cluster, and a curl example.
-show-token-demo:
-    scripts/show-token-demo.sh
+# Add or revoke the API key of a client, for example: just api-key add alice
+api-key action client:
+    scripts/api-key.sh "$1" "$2"
 
 # Add, re-install and purge seaweedfs through the test-s3 profile.
 seaweedfs-cycle:

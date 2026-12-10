@@ -4,7 +4,7 @@
 set -euo pipefail
 
 LABEL="${1:-idle}"
-# The demo profile adds: envoy-gateway-system aiwb keycloak postgres
+# The token-factory profile adds: envoy-gateway-system aiwb keycloak postgres
 NAMESPACES="${NAMESPACES:-kyverno cert-manager kserve-system aim-system}"
 
 echo "## Footprint: $LABEL"

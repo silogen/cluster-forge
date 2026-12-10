@@ -87,7 +87,7 @@ on a real cluster. The last items are requests to other teams.
 - The cert-manager pods declare no requests and no limits, so the scheduler
   does not see them.
 - Two empty namespaces stay after an uninstall: `aims-test` from
-  `--smoke-test` and `aims-system` from the `demo` install. Neither is the
+  `--smoke-test` and `aims-system` from the `token-factory` install. Neither is the
   namespace of a package, so the purge does not remove them.
 - An uninstall keeps more CRDs than necessary. It keeps a CRD when a package
   that stays ships the same name in its chart, also when nothing that stays
@@ -100,7 +100,7 @@ on a real cluster. The last items are requests to other teams.
   `tiny-gpt2` source, and an AIMService with `spec.model.name`. `smoke.go`
   then applies three objects.
 - Blueprints on top of the default profile.
-- An AIRM package. The `demo` profile holds AIWB without AIRM.
+- An AIRM package. The `token-factory` profile holds AIWB without AIRM.
 - Autoscaling as a capability that the cluster gives, `autoscaling.keda`, with
   a probe.
 - The EPYC llama-3.2-1b model as a more realistic smoke test, after the CPU
@@ -120,24 +120,24 @@ on a real cluster. The last items are requests to other teams.
 - An upgrade test with two published chart versions.
 - Remove `docs/manual_helm_install/aiwb-standalone`. EAI-8674 tracks this.
 - Persistent storage for Dex, so that a restart of the Dex Pod does not make
-  every token of `just show-token-demo` invalid. The `kubernetes` storage of Dex
-  needs cluster-scoped RBAC for its CRDs.
-- A branded Dex login page for the demo. Today the demo shows the stock Dex
+  every login session and every token for `modelAuth: jwt` invalid. The
+  `kubernetes` storage of Dex needs cluster-scoped RBAC for its CRDs.
+- A branded Dex login page for Token Factory. Today it shows the stock Dex
   page.
 - Rename the `keycloak` values block of the aiwb chart to `oidc` in one
   breaking change. Today the `oidc` block derives its defaults from it.
   EAI-5551 is related.
-- S3 for a demo as one `weed server -s3` Pod without the operator, when a
+- S3 for Token Factory as one `weed server -s3` Pod without the operator, when a
   profile needs S3 with the smallest footprint.
 - Ask the AIWB team for a switch that stops the `OpenTelemetryCollector`
   object. Then the `opentelemetry-crds` package can go away.
 - The `AIMClusterRuntimeConfig default` object. Both the aim-engine chart and
   the aiwb chart make it under the same name, so only one release can own it.
-  In `demo` the aiwb chart owns it, and it sets `pvcHeadroomPercent: 100`
+  In `token-factory` the aiwb chart owns it, and it sets `pvcHeadroomPercent: 100`
   where the CRD default is 10, so a model volume is about two times the model
   size.
 - Ask the AIWB team to make the `minio-credentials` reference optional.
-  Today the demo makes the Secret with empty values, because a
+  Today Token Factory makes the Secret with empty values, because a
   `secretKeyRef` is not optional.
 - `extends` of more than one level, and removal of a base package, when a
   third profile needs them.
@@ -162,6 +162,10 @@ on a real cluster. The last items are requests to other teams.
   token. `just show-token-demo` prints a token that is valid for 7 days, and
   a curl example. Tested on a GPU node on 2026-09-28: 401 without a token or
   with a wrong token, 200 with a token, and `just smoke-ui` passes.
+- The model routes of the `token-factory` profiles ask for an Envoy API key,
+  see [ADR 0009](adr/0009-api-key-on-the-model-routes.md). `modelAuth: jwt`
+  keeps the Dex token of ADR 0007. `just api-key add <client>` makes a key
+  and prints a curl example, `just api-key revoke <client>` removes it.
 - Pod traffic between the nodes of a k0s cluster on OCI. An OCI VNIC drops a
   packet whose source address is a pod address, so kube-router must run in
   full overlay mode. On a k0s cluster whose kube-router does not, edit the
