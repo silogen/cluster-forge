@@ -55,6 +55,78 @@ repo. The file is optional.
 Do not list `envoy-ai-gateway-ratelimit` in `enabledApps` as well. Two
 Applications would own the same objects.
 
+### Bare cluster
+
+A cluster without cluster-forge needs the gateway stack from cluster-forge
+`sources/`, a default StorageClass, and Envoy Gateway v1.10.0. Set `CF` to a
+cluster-forge checkout:
+
+```bash
+CF=/path/to/cluster-forge
+S=$CF/root-extras/blueprints/semantic-router
+```
+
+Enable the AI Gateway extension in Envoy Gateway, then restart it:
+
+```bash
+kubectl -n envoy-gateway-system get cm envoy-gateway-config \
+  -o jsonpath='{.data.envoy-gateway\.yaml}' > envoy-gateway.yaml
+yq -i '.extensionApis = {"enableBackend": true, "enableLua": true} |
+  .extensionManager = (load("'$CF'/root/values.yaml") | .apps["envoy-gateway"].valuesObject.config.envoyGateway.extensionManager)' \
+  envoy-gateway.yaml
+kubectl -n envoy-gateway-system create cm envoy-gateway-config \
+  --from-file=envoy-gateway.yaml --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n envoy-gateway-system rollout restart deploy/envoy-gateway
+```
+
+Install the AI Gateway CRDs, the controller, and the rate-limit service:
+
+```bash
+helm template inference-extension-crds $CF/sources/inference-extension-crds/v1.6.2 \
+  | kubectl apply --server-side -f -
+helm template aieg-crd $CF/sources/envoy-ai-gateway-crds/v1.3.0 -n envoy-ai-gateway-system \
+  | kubectl apply --server-side -f -
+kubectl create namespace envoy-ai-gateway-system
+helm template aieg $CF/sources/envoy-ai-gateway/v1.3.0 -n envoy-ai-gateway-system \
+  --set controller.mcp.sessionEncryption.seed="$(openssl rand -hex 16)" \
+  --set controller.fileIDEncryption.seed="$(openssl rand -hex 16)" > aieg.yaml
+kubectl apply -f aieg.yaml
+helm template ratelimit $CF/sources/envoy-ai-gateway-ratelimit/0.1.0 -n envoy-gateway-system \
+  | kubectl apply -n envoy-gateway-system -f -
+```
+
+Keep `aieg.yaml` and apply that file again rather than a new render: each
+render generates new seeds and a new webhook CA.
+
+Create the namespace and the Hugging Face token for the gated small model:
+
+```bash
+kubectl create namespace semantic-router
+kubectl -n semantic-router create secret generic hf-token --from-literal=token=<token>
+```
+
+Apply the router chart and the gateway chart. Set `routing.gatewayClassName`
+to the cluster's Envoy Gateway GatewayClass:
+
+```bash
+helm template semantic-router oci://ghcr.io/vllm-project/charts/semantic-router --version 0.5.0 \
+  -n semantic-router -f $S/values.yaml --set dashboard.httpRoute.hostname=sr-dashboard.<domain> \
+  | kubectl apply -n semantic-router -f -
+helm template semantic-router $S/chart -n semantic-router -f $S/values.yaml \
+  --set routing.gatewayClassName=<gatewayclass> \
+  --set routing.hostname=sr.<domain> --set bootstrap.dashboardAdmin.email=admin@<domain> \
+  | kubectl apply -f -
+```
+
+The routes attach to the Gateway `https` in `envoy-gateway-system`, which
+terminates TLS. Without that Gateway, add `--set dashboard.httpRoute.enabled=false`
+to the router chart and reach the router through its inner Gateway:
+
+```bash
+kubectl -n envoy-gateway-system port-forward svc/sr-gateway 8080:8080
+kubectl -n semantic-router port-forward svc/semantic-router-dashboard 8700:8700
+```
+
 ## Models
 
 `config.providers.models` lists the models. The gateway chart builds one AI
