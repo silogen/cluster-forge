@@ -6,7 +6,7 @@
 # The comments below show retries, weighted backends, and external providers.
 #
 # If the router is unavailable, requests fail instead of using a client-supplied
-# x-selected-model header to select a backend.
+# x-vsr-route-model header to select a backend.
 #
 # The cluster's `ai-gateway` is deliberately untouched — see the README.
 
@@ -26,7 +26,7 @@ spec:
     # TODO: your own subdomain, on this cluster's domain.
     - sr.mycluster.example.com
   rules:
-    # One rule per model the router is allowed to choose. `x-selected-model` is
+    # One rule per model the router is allowed to choose. `x-vsr-route-model` is
     # the routing signal the router emits (pkg/headers: SelectedModel); the value
     # is a model name from `config.providers.models` in values.yaml, so the two
     # files have to agree.
@@ -38,7 +38,7 @@ spec:
     # Raise a rule's values if its backend needs more than 300s.
     - matches:
         - headers:
-            - name: x-selected-model
+            - name: x-vsr-route-model
               value: TODO-your-model
       backendRefs:
         - name: TODO-your-vllm-service
@@ -175,7 +175,7 @@ spec:
 #
 #     - matches:
 #         - headers:
-#             - name: x-selected-model
+#             - name: x-vsr-route-model
 #               value: TODO-your-model
 #       backendRefs:
 #         - name: TODO-your-primary-vllm-service
@@ -197,7 +197,7 @@ spec:
 #
 #     - matches:
 #         - headers:
-#             - name: x-selected-model
+#             - name: x-vsr-route-model
 #               value: gpt-4o
 #       backendRefs:
 #         - group: gateway.envoyproxy.io
@@ -319,7 +319,7 @@ spec:
 #
 #     - matches:
 #         - headers:
-#             - name: x-selected-model
+#             - name: x-vsr-route-model
 #               value: example-model
 #           path:
 #             type: PathPrefix

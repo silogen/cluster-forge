@@ -65,7 +65,7 @@ spec:
               authority: "%REQ(:AUTHORITY)%"
               backendHost: "%UPSTREAM_HOST%"
               backendCluster: "%UPSTREAM_CLUSTER%"
-              model: "%REQ(x-selected-model)%"
+              model: "%REQ(x-vsr-route-model)%"
               # These three are what make per-key spend measurable and
               # alertable -- see the README's observability section. They come
               # from llmRequestCosts on the AIGatewayRoute in gateway-routing.yaml;

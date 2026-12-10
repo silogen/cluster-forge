@@ -59,7 +59,7 @@ Applications would own the same objects.
 
 `config.providers.models` lists the models. The gateway chart builds one AI
 Gateway backend for each entry from `backend_refs[0].endpoint`, which is
-`<host>:<port>`. `name` is the router model name, the `x-selected-model` value,
+`<host>:<port>`. `name` is the router model name, the `x-vsr-route-model` value,
 and the key of `quota.limits`. `provider_model_id` is the id the backend
 expects, the route's `modelNameOverride` and the quota `modelName`.
 `config.providers.defaults.model` is the catch-all. Names must differ.
@@ -270,7 +270,7 @@ in the values. The router does not proxy the request.
 | `HTTPRoute` `semantic-router-gateway` | `gateway-routing.yaml` | `sr.<domain>` on the shared `https` Gateway, forwarded to `sr-gateway` |
 | `Gateway` `sr-gateway` | `sr-gateway.yaml` | HTTP data plane for this router |
 | `EnvoyExtensionPolicy` `sr-gateway-extproc` | `sr-gateway-extproc.yaml` | calls the router on port 50051 |
-| `AIGatewayRoute` `semantic-router` | `gateway-routing.yaml` | matches `x-selected-model` |
+| `AIGatewayRoute` `semantic-router` | `gateway-routing.yaml` | matches `x-vsr-route-model` |
 | `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
 | `ConfigMap`, `Deployment`, `Service` `<backend>-key-proxy` | `upstream-key-proxy.yaml` | upstream key proxy, one per model with `apiKeyType: Header` |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |

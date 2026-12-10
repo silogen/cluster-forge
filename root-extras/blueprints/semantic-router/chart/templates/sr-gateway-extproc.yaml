@@ -16,7 +16,7 @@ spec:
     - type: Inline
       inline: |
         function envoy_on_request(request_handle)
-          request_handle:headers():remove("x-selected-model")
+          request_handle:headers():remove("x-vsr-route-model")
           local be = request_handle:headers():get("x-ai-eg-backend")
           if be ~= nil and be:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") == nil then
             request_handle:headers():remove("x-ai-eg-backend")

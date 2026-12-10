@@ -43,7 +43,7 @@ spec:
           requestHeaderModifier:
             remove:
               - x-api-key-id
-              - x-selected-model
+              - x-vsr-route-model
               - x-ai-eg-model
               - x-ai-eg-backend
       backendRefs:
@@ -75,7 +75,7 @@ spec:
     {{- range $model := $models }}
     - matches:
         - headers:
-            - name: x-selected-model
+            - name: x-vsr-route-model
               value: {{ $model.name | quote }}
       backendRefs:
         - name: {{ include "semantic-router-gateway.backendName" $model.name }}
@@ -232,7 +232,7 @@ spec:
 #
 #     - matches:
 #         - headers:
-#             - name: x-selected-model
+#             - name: x-vsr-route-model
 #               value: your-model
 #       backendRefs:
 #         - name: your-primary-backend
@@ -301,7 +301,7 @@ spec:
     {{- range $model := $models }}
     - matches:
         - headers:
-            - name: x-selected-model
+            - name: x-vsr-route-model
               value: {{ $model.name | quote }}
       backendRefs:
         - name: {{ include "semantic-router-gateway.serviceName" $model }}
