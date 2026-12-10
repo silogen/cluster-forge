@@ -97,6 +97,74 @@ just install --no-gpu   # default-cpu
 `just install` runs `installer/token-factory install`. See
 [The installer](#the-installer) for every command.
 
+## Install on empty nodes
+
+Token Factory does not need cluster-bloom. On nodes with no Kubernetes,
+cluster-bloom is the reference tool that makes the cluster.
+[examples/bloom.yaml](examples/bloom.yaml) is the cluster-bloom configuration
+for one GPU node. It sets `CLUSTERFORGE_RELEASE: none`, so cluster-bloom
+installs no Argo CD, no Gitea, no OpenBao and no cluster-forge root app.
+
+cluster-bloom with this file gives:
+
+- The amdgpu DKMS driver and AMD-SMI on the host.
+- RKE2 with Cilium, with no ingress controller, so port 443 is free.
+- The default StorageClass `default` from local-path-provisioner. The volumes
+  go to `/opt/local-path-provisioner`, or to the disks in `CLUSTER_DISKS`.
+- The Secret `cluster-tls` in `envoy-gateway-system`, with a self-signed
+  certificate for `*.<DOMAIN>`, or with your certificate when you set
+  `CERT_OPTION: existing`, `TLS_CERT` and `TLS_KEY`.
+
+It does not give a load balancer. cluster-bloom writes a MetalLB address pool,
+but MetalLB itself comes with cluster-forge. Thus give the node address to the
+gateway, as below.
+
+Prerequisites that stay with you:
+
+- An Ubuntu version that cluster-bloom supports, and root access.
+- On Ubuntu 26.04, no kernel upgrade before the install. With kernel
+  7.0.0-1017-oracle, AppArmor refuses signals between the processes of a
+  container, and postgres hangs at start. The kernel 7.0.0-1009-oracle of the
+  OCI image works. containerd v2.3.8 corrects its AppArmor profile, and on
+  2026-12-09 no RKE2 release had that version.
+- 100 GB or more for `/var/lib/rancher`. cluster-bloom stops below 100 GB and
+  recommends 500 GB.
+- A DNS name for `*.<domain>` that points to the node, or a `nip.io` name.
+- Pull access to the image registries.
+- The `bloom` binary of a cluster-bloom release and the `token-factory`
+  binary, see [The installer](#the-installer).
+
+Set `DOMAIN` in a copy of `examples/bloom.yaml`, then run on the node:
+
+```bash
+sudo bloom cli bloom.yaml
+export KUBECONFIG=$HOME/.kube/config
+token-factory install token-factory --var domain=<domain> \
+  --var gatewayServiceType=ClusterIP --var gatewayExternalIP=<node-ip>
+```
+
+Use the same name for `DOMAIN` and `domain`. cluster-bloom writes the admin
+kubeconfig of RKE2 to `/etc/rancher/rke2/rke2.yaml`, and copies it to
+`~/.kube/config` of root and of the user who ran `sudo`. The installer reads
+only `--kubeconfig` and `KUBECONFIG`, so set one of them. To run the
+installer on another machine, copy `~/.kube/config` from the node. Its server
+address is the node address.
+
+On a cloud VM behind NAT, for example on OCI, the node interface has only the
+private address, and the packets arrive at that address. Give the private
+address as `gatewayExternalIP`, and use the public address in a `nip.io`
+domain. A company TLS proxy, for example Zscaler, can refuse the self-signed
+certificate. To test from behind such a proxy, set `CERT_OPTION: existing`
+with a trusted certificate, or call from a client outside the proxy.
+
+With `token-factory install`, the package `selfsigned-tls` makes no
+certificate when a `cluster-tls` Secret that it did not issue already exists.
+Thus the certificate of cluster-bloom stays. With the Argo CD output, take the
+package `selfsigned-tls` out or replace it, because there it overwrites the
+Secret. The certificate that `CERT_OPTION: generate` makes is valid for 365
+days, and cluster-bloom does not renew it. `uninstall` deletes the namespace `envoy-gateway-system`
+and the Secret with it.
+
 ## The token-factory profile
 
 The profile gives the whole path: log in through Dex, deploy a model from the
@@ -124,7 +192,7 @@ The profile declares three variables:
 |---|---|
 | `domain` | The DNS name under which the cluster answers. Required. Use a `nip.io` name such as `203.0.113.10.nip.io` when there is no real DNS name. |
 | `gatewayServiceType` | Service type of the Envoy data plane. Default `LoadBalancer`. |
-| `gatewayExternalIP` | Node address that a `ClusterIP` Service also answers on. Optional. |
+| `gatewayExternalIP` | Node address that a `ClusterIP` Service also answers on. A comma-separated list gives more than one address. Optional. |
 
 The install prints the URLs and the login of the Dex user at the end.
 
@@ -197,6 +265,12 @@ takes `apiKey` (the default) or `jwt`, so only one policy is on a route.
 - **No load balancer.** Use `--var gatewayServiceType=ClusterIP --var
   gatewayExternalIP=<node-ip>`. The Service keeps the node address in
   `externalIPs`, so the node answers on port 443.
+- **A cloud VM behind NAT**, for example on OCI. The packets arrive at the
+  private address, and a pod cannot reach the public address of its own
+  node. Give both addresses, private first:
+  `--var gatewayExternalIP=<private-ip>,<public-ip>`. Then the pods and the
+  node reach `auth.<domain>` and the other names of the public address
+  through the Service.
 - **Neither works.** Use `--var gatewayServiceType=NodePort` and the port that
   the Service gets.
 
@@ -215,9 +289,10 @@ ingress-nginx, collides with it. Disable that ingress controller, or use
   packages are in the profile as comments.
 - The metrics panels stay empty. There is no Prometheus.
 - The browser shows a certificate warning, because the `selfsigned-tls`
-  package makes a self-signed certificate. Take that package out and bring
-  your own `cluster-tls` Secret in `envoy-gateway-system` to remove the
-  warning.
+  package makes a self-signed certificate. Make your own `cluster-tls` Secret
+  in `envoy-gateway-system` before `token-factory install` to remove the
+  warning. The package then makes no certificate. With the Argo CD output,
+  take the package out or replace it.
 - PostgreSQL is one Pod with one volume. There is no backup and no high
   availability.
 - A model volume is about two times the model size, because the AIWB chart

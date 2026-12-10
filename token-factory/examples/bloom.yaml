@@ -1,0 +1,20 @@
+# cluster-bloom configuration for one empty GPU node that gets Token Factory.
+# Run it with: sudo bloom cli bloom.yaml
+# Then install Token Factory, see "Install on empty nodes" in ../README.md.
+
+# Install no ClusterForge: no Argo CD, no Gitea, no OpenBao, no root app.
+CLUSTERFORGE_RELEASE: none
+# This node starts a new cluster.
+FIRST_NODE: true
+# Install the amdgpu DKMS driver and AMD-SMI on the host.
+GPU_NODE: true
+# The cluster answers under *.<DOMAIN>, for example 203.0.113.10.nip.io.
+DOMAIN: tf.example.com
+# One node: one Cilium operator replica and the local-path StorageClass.
+CLUSTER_SIZE: small
+# No cert-manager from bloom. bloom makes the cluster-tls Secret.
+USE_CERT_MANAGER: false
+# generate: a self-signed certificate for *.<DOMAIN>. existing: TLS_CERT and TLS_KEY.
+CERT_OPTION: generate
+# Empty: volumes go to /opt/local-path-provisioner. Device paths are formatted.
+CLUSTER_DISKS: ""
