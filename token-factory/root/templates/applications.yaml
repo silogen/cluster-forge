@@ -1,0 +1,69 @@
+{{- /* A child has no finalizer, so a deleted Application leaves its
+       objects, its CRDs and its volume claims on the cluster. */}}
+{{- range .Values.packages }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  # The prefix keeps the name apart from the Applications of the site.
+  name: token-factory-{{ .name }}
+  namespace: {{ $.Values.argocdNamespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ .syncWave | quote }}
+spec:
+  project: {{ $.Values.project }}
+  source:
+    repoURL: {{ required "repoURL is required" $.Values.repoURL }}
+    targetRevision: {{ required "revision is required" $.Values.revision | quote }}
+    path: token-factory/packages/{{ .name }}
+    helm:
+      # The release name of the installer, so the objects get the same names.
+      releaseName: {{ .name }}
+      {{- with .values }}
+      valuesObject:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  # Fields that a controller or a chart changes on each sync. The Kyverno
+  # entry is the one of kyverno-policies-storage-local-path in root/values.yaml.
+  # The aiwb chart makes the project-id label of its Namespace with lookup or
+  # uuidv4, so each render under Argo CD gives a new value. The API server adds
+  # apiVersion, kind, volumeMode and status to the volumeClaimTemplates of a
+  # StatefulSet; the openbao entry of root/values.yaml ignores them too.
+  ignoreDifferences:
+    - group: kyverno.io
+      kind: ClusterPolicy
+      jqPathExpressions:
+        - .spec.rules[].skipBackgroundRequests
+        - .spec.rules[].validate.allowExistingViolations
+    - kind: Namespace
+      name: workbench
+      jsonPointers:
+        - /metadata/labels/airm.silogen.ai~1project-id
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/volumeClaimTemplates
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .namespace }}
+  syncPolicy:
+    automated:
+      # An automatic sync does not prune, so it never deletes a CRD or a
+      # volume claim that leaves the chart.
+      prune: false
+      selfHeal: true
+    # An automatic sync does not run again on the same commit. The retry
+    # lets a child converge when an earlier wave is not ready yet.
+    retry:
+      limit: 20
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      # Without managedNamespaceMetadata, Argo CD makes the namespace only
+      # when it is absent, and does not change a namespace that exists.
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+{{- end }}

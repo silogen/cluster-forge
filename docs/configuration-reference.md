@@ -120,16 +120,21 @@ node. See [`token-factory/installer/README.md`](../token-factory/installer/READM
 
 | Flag or variable | Command | Default | Meaning |
 |---|---|---|---|
-| `<profile>` | `install`, `validate` | `default` | The profile name. A blank name is `default`, the profile on AMD Instinct GPUs. |
+| `<profile>` | `install`, `validate`, `argocd` | `default` | The profile name. A blank name is `default`, the profile on AMD Instinct GPUs. |
 | `<profile>` | `uninstall` | every recorded profile | A blank name removes every recorded profile, a child before its base. |
-| `--var name=value` | `install`, `validate` | none | Fill a variable that the profile declares. Repeat per variable. |
-| `--kubeconfig <path>` | all but `list` | none | Use this cluster-admin kubeconfig. Without it, the binary uses `KUBECONFIG`, and stops when that is empty too. |
+| `--var name=value` | `install`, `validate`, `argocd` | none | Fill a variable that the profile declares. Repeat per variable. |
+| `--kubeconfig <path>` | all but `list` and `argocd` | none | Use this cluster-admin kubeconfig. Without it, the binary uses `KUBECONFIG`, and stops when that is empty too. |
 | `--pull-secret <file>` | `install` | none | Docker config JSON for the Secret `aim-pull` in `aim-system`. |
-| `--no-gpu` | `install`, `validate` | off | Add `-cpu` to the profile name: `default-cpu` or `token-factory-cpu`, with no GPU operator. Refused when the name already ends with `-cpu`. |
+| `--no-gpu` | `install`, `validate`, `argocd` | off | Add `-cpu` to the profile name: `default-cpu` or `token-factory-cpu`, with no GPU operator. Refused when the name already ends with `-cpu`. |
 | `--smoke-test` | `install` | off | Deploy the dummy model after the install and wait until it is ready. |
+| `--only <package>` | `install` | none | Install only this package of the profile. The capability check covers the whole profile. The install record keeps the packages of an earlier install. |
+| `--repo-url <url>` | `argocd` | none, required | The git repository of cluster-forge that the Argo CD of the target reads. |
+| `--revision <ref>` | `argocd` | none, required | The tag, branch or commit of that repository. |
+| `--argocd-namespace <name>` | `argocd` | `argocd` | The namespace of the parent and the child Applications. |
+| `--project <name>` | `argocd` | `default` | The Argo CD AppProject of the parent and the child Applications. |
 | `--keep-data` | `uninstall` | off | Do not purge the namespaces and do not delete the CRDs of the profile. Helm still deletes what a release holds: the namespaces `workbench`, `postgres` and `dex` with their PVCs and data, the generated Secrets, and the CRDs in chart templates. |
 | `--yes` | `uninstall` | off | Remove without the `Remove? [y/N]` question. Needed when stdin is not a terminal. |
-| `KUBECONFIG` | all but `list` | none | Used when `--kubeconfig` is not given. |
+| `KUBECONFIG` | all but `list` and `argocd` | none | Used when `--kubeconfig` is not given. |
 | `PULL_SECRET_JSON` | `install` | empty | Same content as `--pull-secret`, as a string. |
 | `ref` (build time) | `just build <ref>` | the current branch | The version string that `version` prints and the install record keeps. |
 
