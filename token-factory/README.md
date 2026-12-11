@@ -467,9 +467,24 @@ and apply the output.
 A child applies its chart over an object of the site that has the same name,
 also when no Application of the site tracks that object. `install` stops in
 that case, a child does not. Thus take out of the parent each package whose
-capability the site already gives, for example `cert-manager` or
-`gateway-api-crds`. When two Applications manage the same objects, both apply
-them in turns, because both have self-heal.
+capability the site already gives, for example `cert-manager`,
+`gateway-api-crds`, or `kserve-crds` and `kserve`. When two Applications
+manage the same objects, both apply them in turns, because both have
+self-heal.
+
+A capability can come from a Helm release or from a manual install, not only
+from Argo CD. Before you apply the parent, look for these on the target:
+
+```bash
+helm list -A
+kubectl get crd certificates.cert-manager.io gateways.gateway.networking.k8s.io \
+  inferenceservices.serving.kserve.io
+kubectl get deployments -A | grep -E 'cert-manager|kserve-controller-manager'
+```
+
+For example, KServe in `kserve-system` as a Helm release of the site: take
+out `kserve-crds` and `kserve`. Else the children apply their CRDs, webhook
+configurations and controller over that release.
 
 For example, when the site brings its own `cluster-tls` Secret, take the
 package `selfsigned-tls` out of the parent before you apply it. Under Argo CD
