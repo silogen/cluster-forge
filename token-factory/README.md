@@ -157,6 +157,10 @@ Revoke the key of a client. The script removes the entry from the Secret:
 just api-key revoke alice
 ```
 
+To replace the key of a client with no time without a key, add a key with a
+second client name, for example `alice-2`. Give the new key to the client.
+Then revoke `alice`.
+
 Envoy read a change of the Secret in less than one second on a one-node test
 cluster. Each key can call each model. For keys for each model, use the full
 cluster-forge installation.
