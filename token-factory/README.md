@@ -140,7 +140,9 @@ just api-key add alice
 Call the model. The client sends the key in the `Authorization` header, as an
 OpenAI client does. Envoy removes the prefix `Bearer ` before it compares the
 key. The prefix is case-sensitive: `bearer ` fails. A key with no prefix also
-works. Use `-k`, because the default certificate is self-signed:
+works. Envoy removes the `Authorization` header before it sends the request to
+the model, so the model does not get the key. Use `-k`, because the default
+certificate is self-signed:
 
 ```bash
 export API_KEY=<key of alice>
