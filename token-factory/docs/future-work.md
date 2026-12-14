@@ -10,24 +10,21 @@ on a real cluster. The last items are requests to other teams.
 1. Test the branch again on a CPU-only node and on a GPU node. The last CPU
    round ran on 2026-09-17, before the move to aim-engine 0.2.6 and
    aiwb-chart 2.0.4-rc.1. A single-node GPU round passed on 2026-09-28.
-2. Add `token-factory/` and the `token-factory` binary to the release
-   pipeline. Today the release tarball holds `root/`, `scripts/` and
-   `sources/` only.
-3. Make the kserve install retry wait for the webhook Deployment. See
+2. Make the kserve install retry wait for the webhook Deployment. See
    [Open items](#open-items). A cold single node fails the first install.
-4. Give step 8 of `tests/smoke.sh` a namespace list, so that `just
+3. Give step 8 of `tests/smoke.sh` a namespace list, so that `just
    smoke-gpu` passes on a GPU cluster.
-5. Copy `ghcr.io/silogen/aim-dummy` to `amdenterpriseai`.
-6. Send the requests to the aim-engine team as one issue: the GPU activity
+4. Copy `ghcr.io/silogen/aim-dummy` to `amdenterpriseai`.
+5. Send the requests to the aim-engine team as one issue: the GPU activity
    call in its own try block, the node affinity of the CPU detector, a value
    that stops the Gateway and HTTPRoute watch, and a cache access mode that
    follows `caching.mode: Dedicated`.
-7. Send the requests to the AIWB team as one issue: a switch that stops the
+6. Send the requests to the AIWB team as one issue: a switch that stops the
    `OpenTelemetryCollector` object, an optional reference to
    `minio-credentials`, and the rename of the `keycloak` values block to
    `oidc`.
-8. A profile override file for the installer, `--values <file>`.
-9. Tell the core team that ai-gateway-discovery closes the model routes of
+7. A profile override file for the installer, `--values <file>`.
+8. Tell the core team that ai-gateway-discovery closes the model routes of
    a namespace only in the last step of its reconcile. When an earlier step
    fails, for example the `InferencePool` or the `AIGatewayRoute`, the
    `workloads-extauth` policy is not made and the routes stay open. See
@@ -150,6 +147,11 @@ on a real cluster. The last items are requests to other teams.
   build a release manifest after the CRDs of the same release apply.
 
 ## Done
+
+- The release pipeline builds the `token-factory` binary for linux/amd64,
+  linux/arm64 and darwin/arm64 and attaches it to each release, see
+  [Download](../README.md#download). The release tarball does not hold
+  `token-factory/`, because the binary contains the charts and profiles.
 
 - The demo sets `openBao.enabled: false` of aiwb-chart 2.0.4-rc.1 and makes
   no `aiwb-openbao-token` Secret. The Go probe of `secrets.demo` looked for

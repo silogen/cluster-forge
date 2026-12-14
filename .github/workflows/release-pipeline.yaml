@@ -87,6 +87,33 @@ jobs:
 
           echo "sbom_name=${NEW_SBOM_NAME}" >> $GITHUB_OUTPUT
 
+      - name: Setup Helm
+        uses: azure/setup-helm@v4.3.0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: token-factory/installer/go.mod
+
+      - name: Setup just
+        uses: extractions/setup-just@v3
+
+      # Build before the release exists: a failed build stops the release.
+      - name: Build the token-factory binaries
+        env:
+          VERSION: ${{ steps.semver.outputs.next }}
+          CGO_ENABLED: "0"
+        run: |
+          just token-factory/assets
+          mkdir dist
+          for target in linux/amd64 linux/arm64 darwin/arm64; do
+            GOOS="${target%/*}" GOARCH="${target#*/}" just token-factory/build "$VERSION"
+            mv token-factory/installer/token-factory "dist/token-factory-${target/\//-}"
+          done
+          # An -X flag on a moved variable does nothing, so check the result.
+          [[ "$(./dist/token-factory-linux-amd64 version)" == "token-factory $VERSION" ]]
+          (cd dist && sha256sum token-factory-* > token-factory-sha256sum.txt)
+
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -101,6 +128,7 @@ jobs:
           gh release create "$VERSION" \
             "release-enterprise-ai-${VERSION}.tar.gz#ClusterForge Enterprise AI Package" \
             "sbom/${SBOM_NAME}" \
+            dist/* \
             --title="ClusterForge Release $VERSION" \
             --target ${{ github.sha }} \
             --generate-notes \
