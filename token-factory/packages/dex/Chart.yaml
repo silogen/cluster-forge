@@ -1,6 +1,6 @@
 apiVersion: v2
 name: dex
-description: Dex, a small OIDC issuer for the demo
+description: Dex, a small OIDC issuer for Token Factory
 type: application
 version: 0.1.0
 dependencies:

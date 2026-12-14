@@ -8,10 +8,10 @@
 #
 # Usage:
 #   ./8-preflight.sh
-#   PROFILE=demo ./8-preflight.sh      # the GPU profile
+#   PROFILE=token-factory ./8-preflight.sh      # the GPU profile
 #
 # Environment:
-#   PROFILE            Token Factory profile (default demo-cpu). A name that
+#   PROFILE            Token Factory profile (default token-factory-cpu). A name that
 #                      ends with -cpu installs no GPU operator, so the check
 #                      for a single device plugin is then a note, not a fault.
 #   NEED_POD_SLOTS     free pod slots the platform needs (default 60)
@@ -19,7 +19,7 @@
 
 set -uo pipefail
 
-PROFILE="${PROFILE:-demo-cpu}"
+PROFILE="${PROFILE:-token-factory-cpu}"
 NEED_POD_SLOTS="${NEED_POD_SLOTS:-60}"
 NEED_LB_ADDRESSES="${NEED_LB_ADDRESSES:-1}"
 

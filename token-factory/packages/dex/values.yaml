@@ -20,8 +20,8 @@ dex:
       responseTypes:
         - code
     expiry:
-      # The token of `just show-token-demo` for the model routes. The AIWB UI
-      # keeps its own 8h session. Dex keeps an old signing key until the
+      # The lifetime of a token, also on the model routes when the aiwb
+      # package has modelAuth jwt. The AIWB UI keeps its own 8h session. Dex keeps an old signing key until the
       # tokens that it signed expire, but a restart of the Pod makes new keys,
       # so every token stops working then.
       idTokens: 168h

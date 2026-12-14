@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Smoke test for the demo profile. It gets a token from Dex with a
+# Smoke test for the token-factory profile. It gets a token from Dex with a
 # password grant, calls the AIWB API, deploys the dummy AIMService into the
-# workbench namespace and calls the model through the gateway with the token.
-# A call without the token must get 401. Set KEEP=1 to keep the AIMService.
-# curl -k, because the demo certificate is self-signed.
+# workbench namespace, makes an API key with scripts/api-key.sh and calls the
+# model through the gateway with the key. A call without a key and a call with
+# a wrong key must get 401. The key is revoked at the end. Set KEEP=1 to keep
+# the AIMService. curl -k, because the default certificate is self-signed.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -96,15 +97,26 @@ done
 [ "$found" = yes ] || fail "the API does not list the dummy deployment"
 ok "the API lists aim-dummy"
 
-echo "== 7. the model answers through the gateway"
+echo "== 7. an API key"
+client="smoke-ui-$$"
+API_KEY="$("$HERE/../scripts/api-key.sh" add "$client" | sed -n 's/^export API_KEY=//p')"
+[ -n "$API_KEY" ] || fail "scripts/api-key.sh gave no key"
+trap 'cleanup; "$HERE/../scripts/api-key.sh" revoke "$client" >/dev/null || true' EXIT
+ok "key of client $client"
+
+echo "== 8. the model answers through the gateway with the key"
 workload="$(kubectl get aimservice aim-dummy --namespace "$NS" \
   -o jsonpath='{.metadata.labels.airm\.silogen\.ai/workload-id}')"
 [ -n "$workload" ] || fail "the AIMService has no workload-id label"
 url="https://workloads.$DOMAIN/$NS/$workload/v1/chat/completions"
+chat() {
+  curl -sk "$@" -X POST "$url" -H 'Content-Type: application/json' \
+    -d '{"model":"sshleifer/tiny-gpt2","messages":[{"role":"user","content":"hi"}],"max_tokens":4}'
+}
+# Envoy reads a new key some seconds after the Secret changes.
 body=""
 for _ in $(seq 1 30); do
-  body="$(api -X POST "$url" -H 'Content-Type: application/json' \
-    -d '{"model":"sshleifer/tiny-gpt2","messages":[{"role":"user","content":"hi"}],"max_tokens":4}')"
+  body="$(chat -H "Authorization: Bearer $API_KEY")"
   echo "$body" | jq -e '.choices | length > 0' >/dev/null 2>&1 && break
   sleep 5
 done
@@ -112,9 +124,12 @@ echo "$body" | jq -e '.choices | length > 0' >/dev/null \
   || { echo "$body" | head -c 500 >&2; fail "no chat completion through $url"; }
 ok "chat completion through the gateway"
 
-echo "== 8. the model route refuses a request without a token"
-code="$(curl -sk -o /dev/null -w '%{http_code}' -X POST "$url" -H 'Content-Type: application/json' -d '{}')"
-[ "$code" = 401 ] || fail "a request without a token got HTTP $code, want 401"
-ok "401 without a token"
+echo "== 9. the model route refuses a request without a key or with a wrong key"
+code="$(chat -o /dev/null -w '%{http_code}')"
+[ "$code" = 401 ] || fail "a request without a key got HTTP $code, want 401"
+ok "401 without a key"
+code="$(chat -o /dev/null -w '%{http_code}' -H "Authorization: Bearer wrong-$API_KEY")"
+[ "$code" = 401 ] || fail "a request with a wrong key got HTTP $code, want 401"
+ok "401 with a wrong key"
 
 echo "UI SMOKE TEST PASSED"

@@ -1,9 +1,9 @@
-# The reference demo installation on a cluster with no GPU: log in through
-# Dex, deploy a model from the catalog with the AIWB UI, and chat with it on
-# CPU. It is not a production installation. It extends default-cpu, so it
-# also holds every package of that profile. It is a copy of demo, not an
+# Token Factory on a cluster with no GPU, a test aid for development: log in
+# through Dex, deploy a model from the catalog with the AIWB UI, chat with it
+# on CPU, and call it with an API key. It extends default-cpu, so it also
+# holds every package of that profile. It is a copy of token-factory, not an
 # extends child, and a test holds the two files to the same content.
-name: demo-cpu
+name: token-factory-cpu
 extends: default-cpu
 vars:
   # The DNS name under which the cluster answers. Required. Use a nip.io name
@@ -73,7 +73,7 @@ packages:
         appDomain: ${domain}
         oidc:
           issuer: https://auth.${domain}
-  # There is no S3 in the demo. AIWB works without it, but datasets,
+  # There is no S3 in Token Factory. AIWB works without it, but datasets,
   # artifacts and S3-backed models answer "storage unavailable".
   # - name: seaweedfs-operator
   # - name: seaweedfs
@@ -84,7 +84,8 @@ notes: |
   Password:  kubectl get secret dex-credentials -n dex \
                -o jsonpath='{.data.password}' | base64 -d; echo
 
-  Model API: the routes on https://workloads.${domain} ask for a token.
-             Run `just show-token-demo` in the token-factory directory of cluster-forge.
+  Model API: the routes on https://workloads.${domain} ask for an API key.
+             Make one with `scripts/api-key.sh add <client>` in the
+             token-factory directory of cluster-forge.
 
   The certificate is self-signed, so the browser shows a warning.

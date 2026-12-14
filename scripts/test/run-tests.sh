@@ -53,4 +53,7 @@ if grep -E '^[[:space:]]+caBundle:' "${rendered}" >/dev/null; then
 fi
 pass "envoy-ai-gateway cert-manager webhook path renders Certificate, Issuer, and inject-ca-from"
 
+token-factory/tests/api-key-test.sh >/dev/null || fail "token-factory/tests/api-key-test.sh"
+pass "token-factory scripts/api-key.sh with a stub kubectl"
+
 echo "All script tests passed."

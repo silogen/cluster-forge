@@ -77,31 +77,31 @@ func TestProfilesLoadAndNameEveryPackage(t *testing.T) {
 	}
 }
 
-func TestDemoExtendsDefaultInOrder(t *testing.T) {
+func TestTokenFactoryExtendsDefaultInOrder(t *testing.T) {
 	base, err := loadProfile("default", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	demo, err := loadProfile("demo", map[string]string{
+	tf, err := loadProfile("token-factory", map[string]string{
 		"domain": "example.com", "gatewayServiceType": "ClusterIP", "gatewayExternalIP": "10.0.0.1",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, entry := range base.Packages {
-		if demo.Packages[i].Name != entry.Name {
-			t.Fatalf("package %d of demo is %s, the base has %s",
-				i, demo.Packages[i].Name, entry.Name)
+		if tf.Packages[i].Name != entry.Name {
+			t.Fatalf("package %d of token-factory is %s, the base has %s",
+				i, tf.Packages[i].Name, entry.Name)
 		}
 	}
-	if len(demo.Packages) <= len(base.Packages) {
-		t.Fatal("demo adds no package of its own")
+	if len(tf.Packages) <= len(base.Packages) {
+		t.Fatal("token-factory adds no package of its own")
 	}
 }
 
 func TestARequiredVariableWithoutAValueStops(t *testing.T) {
-	if _, err := loadProfile("demo", nil); err == nil {
-		t.Fatal("demo loaded without the domain variable")
+	if _, err := loadProfile("token-factory", nil); err == nil {
+		t.Fatal("token-factory loaded without the domain variable")
 	}
 }
 
@@ -113,10 +113,10 @@ func TestAnUndeclaredVariableStops(t *testing.T) {
 
 func TestPackagesOfOtherProfiles(t *testing.T) {
 	record := map[string]recordEntry{
-		"default": {Packages: []string{"kyverno", "kserve"}},
-		"demo":    {Packages: []string{"kyverno", "kserve", "aiwb"}},
+		"default":       {Packages: []string{"kyverno", "kserve"}},
+		"token-factory": {Packages: []string{"kyverno", "kserve", "aiwb"}},
 	}
-	keep := packagesOfOtherProfiles(record, "demo")
+	keep := packagesOfOtherProfiles(record, "token-factory")
 	if !keep["kyverno"] || !keep["kserve"] {
 		t.Error("a package of another recorded profile was not kept")
 	}
@@ -149,7 +149,7 @@ func TestOverlappingProfile(t *testing.T) {
 	if other, _ := overlappingProfile(record, "default", "", base); other != "" {
 		t.Error("an install of the same profile is an upgrade, not an overlap")
 	}
-	if other, _ := overlappingProfile(record, "demo", "default",
+	if other, _ := overlappingProfile(record, "token-factory", "default",
 		[]string{"kyverno", "kserve", "aiwb"}); other != "" {
 		t.Error("a profile that extends the installed one is not an overlap")
 	}
@@ -164,32 +164,32 @@ func TestOverlappingProfile(t *testing.T) {
 }
 
 func TestLoadProfileKeepsExtends(t *testing.T) {
-	p, err := loadProfile("demo", map[string]string{
+	p, err := loadProfile("token-factory", map[string]string{
 		"domain": "example.com", "gatewayServiceType": "ClusterIP", "gatewayExternalIP": "10.0.0.1",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if p.Extends != "default" {
-		t.Errorf("demo extends %q", p.Extends)
+		t.Errorf("token-factory extends %q", p.Extends)
 	}
 }
 
 func TestASharedCRDOfAKeptPackageIsProtected(t *testing.T) {
-	// envoy-gateway of demo ships the Gateway API CRDs in a subchart, and
-	// gateway-api-crds of default ships the same names. The uninstall of demo
+	// envoy-gateway of token-factory ships the Gateway API CRDs in a subchart, and
+	// gateway-api-crds of default ships the same names. The uninstall of token-factory
 	// must leave them to the profile that stays.
 	base := chartCRDNames("gateway-api-crds")
 	if len(base) == 0 {
 		t.Fatal("gateway-api-crds ships no CRD, the fixture is wrong")
 	}
-	demo := map[string]bool{}
+	tf := map[string]bool{}
 	for _, name := range chartCRDNames("envoy-gateway") {
-		demo[name] = true
+		tf[name] = true
 	}
 	var shared []string
 	for _, name := range base {
-		if demo[name] {
+		if tf[name] {
 			shared = append(shared, name)
 		}
 	}

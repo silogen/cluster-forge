@@ -5,7 +5,7 @@ date: 2026-09-11
 
 # Dex is the OIDC issuer of the demo profiles, not Keycloak
 
-The `demo` and `demo-cpu` profiles run Dex as the OIDC issuer: one Pod, one
+The `token-factory` and `token-factory-cpu` profiles run Dex as the OIDC issuer: one Pod, one
 static user `devuser@<domain>`, one client `aiwb`, and its state in memory.
 The `aiwb-demo-secrets` package makes the client secret, the demo password
 and its bcrypt hash. AIWB logs in through the `oidc` block of its chart.

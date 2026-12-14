@@ -42,7 +42,7 @@ database.postgres:
 telemetry.otel.crds:
   probe: kubectl get crd opentelemetrycollectors.opentelemetry.io >/dev/null 2>&1
 auth.oidc:
-  # Any OIDC issuer that the aiwb package values point at. The demo probe
+  # Any OIDC issuer that the aiwb package values point at. The probe
   # looks for Dex.
   probe: kubectl get svc dex -n dex >/dev/null 2>&1
 workbench.ui:

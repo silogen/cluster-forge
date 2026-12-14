@@ -1,6 +1,6 @@
 apiVersion: v2
 name: postgres
-description: One PostgreSQL Pod for the demo databases
+description: One PostgreSQL Pod for the Token Factory databases
 type: application
 version: 0.1.0
 dependencies:

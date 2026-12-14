@@ -1,4 +1,4 @@
-{{- if .Values.workloadsJwt.enabled }}
+{{- if eq .Values.modelAuth "jwt" }}
 {{- $chart := index .Values "aiwb-chart" }}
 {{- $jwks := .Values.workloadsJwt.jwksService }}
 # The aiwb chart puts no access control on the model routes of

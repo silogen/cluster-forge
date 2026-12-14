@@ -57,16 +57,16 @@ just build v1.2.3
 token-factory list
 token-factory install                  # the default profile, on AMD Instinct GPUs
 token-factory install --no-gpu         # default-cpu, on a cluster with no GPU
-token-factory install demo --var domain=example.com \
+token-factory install token-factory --var domain=example.com \
   --var gatewayServiceType=LoadBalancer --var gatewayExternalIP=10.0.0.10
 token-factory status
-token-factory uninstall demo --yes
+token-factory uninstall token-factory --yes
 token-factory uninstall                # every recorded profile, after a question
 ```
 
 A blank profile name is `default`. `--no-gpu` adds `-cpu` to the name, so
-`install --no-gpu` installs `default-cpu` and `install demo --no-gpu` installs
-`demo-cpu`. The binary never selects a profile on its own.
+`install --no-gpu` installs `default-cpu` and `install token-factory --no-gpu` installs
+`token-factory-cpu`. The binary never selects a profile on its own.
 
 `uninstall` shows what goes, what stays and which namespaces the purge
 deletes, then asks `Remove? [y/N]`. `--yes` skips the question. When stdin is

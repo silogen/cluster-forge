@@ -1,8 +1,8 @@
-# Token Factory: AIMs Demo Installation
+# Token Factory: AIMs on a Kubernetes cluster
 
-**AIMs on a Kubernetes cluster, the demo profile**
+**AIMs on a Kubernetes cluster, the token-factory profile**
 
-A reference demo of the AI Workbench on an existing cluster, installed by the `token-factory` installer. Log in through Dex, deploy a model from the catalog in the UI, chat with the model. `demo` runs on AMD Instinct GPUs, `demo-cpu` on a cluster with no GPU. Not a production installation.
+The AI Workbench on an existing cluster, installed by the `token-factory` installer. Log in through Dex, deploy a model from the catalog in the UI, chat with the model, call it with an API key. `token-factory` runs on AMD Instinct GPUs, `token-factory-cpu` on a cluster with no GPU. Not a production installation.
 
 ---
 
@@ -16,10 +16,10 @@ A reference demo of the AI Workbench on an existing cluster, installed by the `t
 | opentelemetry-crds | The `OpenTelemetryCollector` CRD, no operator |
 | aiwb-demo-secrets | Every Secret, made by the chart itself |
 | postgres | One PostgreSQL Pod with one database |
-| dex | Dex as the OIDC issuer: one demo user, one client, state in memory |
+| dex | Dex as the OIDC issuer: one user, one client, state in memory |
 | aiwb | AI Workbench API and UI in standalone mode |
 
-¹ cert-manager, the AMD GPU operator, KServe, aim-engine, the AIM catalog and the Kyverno storage policy. `demo-cpu` holds the same without the GPU operator.
+¹ cert-manager, the AMD GPU operator, KServe, aim-engine, the AIM catalog and the Kyverno storage policy. `token-factory-cpu` holds the same without the GPU operator.
 
 ---
 
@@ -34,8 +34,8 @@ A reference demo of the AI Workbench on an existing cluster, installed by the `t
 ## Install
 
 ```bash
-token-factory install demo --var domain=demo.example.com
-token-factory install demo --no-gpu --var domain=demo.example.com   # demo-cpu
+token-factory install token-factory --var domain=tf.example.com
+token-factory install token-factory --no-gpu --var domain=tf.example.com   # token-factory-cpu
 ```
 
 | Variable | Meaning |
@@ -44,11 +44,11 @@ token-factory install demo --no-gpu --var domain=demo.example.com   # demo-cpu
 | `gatewayServiceType` | `LoadBalancer` by default, `ClusterIP` or `NodePort` otherwise. |
 | `gatewayExternalIP` | Node address for the `ClusterIP` Service. |
 
-The install prints the URLs and the login of the demo user at the end.
+The install prints the URLs and the login of the Dex user at the end.
 
 ---
 
-## Our demo and a customer demo
+## Our installation and a customer installation
 
 The two differ in configuration only: the domain name and the way that traffic
 reaches the gateway. A customer replaces two packages with their own:
@@ -60,7 +60,7 @@ their own `cluster-tls` Secret.
 ## Known limits
 
 - The API-key page answers 503. There is no cluster-auth.
-- A model route asks for a Dex token. There are no API keys for each model.
+- A model route asks for an Envoy API key from one Secret. Each key can call each model.
 - Datasets, artifacts and S3-backed models answer "storage unavailable".
 - The metrics panels stay empty. There is no Prometheus.
 - The browser warns about the self-signed certificate.
@@ -70,7 +70,7 @@ their own `cluster-tls` Secret.
 
 ## Footprint (idle, one node)
 
-Measured 2026-09-11, k0s v1.36.2, 16 vCPU / 94 GiB VM, `demo-cpu`.
+Measured 2026-09-11, k0s v1.36.2, 16 vCPU / 94 GiB VM, `demo-cpu` (now `token-factory-cpu`).
 
 | | Value |
 |---|---|

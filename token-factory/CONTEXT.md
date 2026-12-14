@@ -5,7 +5,7 @@ Installation of AIMs and the Enterprise AI stack onto a Kubernetes cluster that 
 ## Language
 
 **Profile**:
-A named, ordered list of packages installed together, such as `default` or `demo`. A `-cpu` profile is the same profile on a cluster with no GPU. A profile is the unit a user installs or uninstalls.
+A named, ordered list of packages installed together, such as `default` or `token-factory`. A `-cpu` profile is the same profile on a cluster with no GPU. A profile is the unit a user installs or uninstalls.
 _Avoid_: level, tier, taso, byok profile
 
 **Package**:

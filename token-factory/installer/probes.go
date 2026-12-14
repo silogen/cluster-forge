@@ -91,8 +91,8 @@ var probes = map[string]func(context.Context, *cluster) bool{
 		return c.crdExists(ctx, "opentelemetrycollectors.opentelemetry.io")
 	},
 	"auth.oidc": func(ctx context.Context, c *cluster) bool {
-		// Any OIDC issuer that the aiwb package values point at. The demo
-		// probe looks for Dex.
+		// Any OIDC issuer that the aiwb package values point at. The probe
+		// looks for Dex.
 		return c.serviceExists(ctx, "dex", "dex")
 	},
 	"workbench.ui": func(ctx context.Context, c *cluster) bool {

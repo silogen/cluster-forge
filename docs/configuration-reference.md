@@ -124,13 +124,22 @@ node. See [`token-factory/installer/README.md`](../token-factory/installer/READM
 | `--var name=value` | `install`, `validate` | none | Fill a variable that the profile declares. Repeat per variable. |
 | `--kubeconfig <path>` | all but `list` | none | Use this cluster-admin kubeconfig. Without it, the binary uses `KUBECONFIG`, and stops when that is empty too. |
 | `--pull-secret <file>` | `install` | none | Docker config JSON for the Secret `aim-pull` in `aim-system`. |
-| `--no-gpu` | `install`, `validate` | off | Add `-cpu` to the profile name: `default-cpu` or `demo-cpu`, with no GPU operator. Refused when the name already ends with `-cpu`. |
+| `--no-gpu` | `install`, `validate` | off | Add `-cpu` to the profile name: `default-cpu` or `token-factory-cpu`, with no GPU operator. Refused when the name already ends with `-cpu`. |
 | `--smoke-test` | `install` | off | Deploy the dummy model after the install and wait until it is ready. |
 | `--keep-data` | `uninstall` | off | Do not purge the namespaces and do not delete the CRDs of the profile. Helm still deletes what a release holds: the namespaces `workbench`, `postgres` and `dex` with their PVCs and data, the generated Secrets, and the CRDs in chart templates. |
 | `--yes` | `uninstall` | off | Remove without the `Remove? [y/N]` question. Needed when stdin is not a terminal. |
 | `KUBECONFIG` | all but `list` | none | Used when `--kubeconfig` is not given. |
 | `PULL_SECRET_JSON` | `install` | empty | Same content as `--pull-secret`, as a string. |
 | `ref` (build time) | `just build <ref>` | the current branch | The version string that `version` prints and the install record keeps. |
+
+## `token-factory/packages/aiwb` model access
+
+| Value or argument | Default | Meaning |
+|---|---|---|
+| `modelAuth` | `apiKey` | The access control on the model routes of `workloads.<domain>`. `apiKey`: an API key from the Secret `model-api-keys` in the namespace of the models (`workbench`). `jwt`: a token of the OIDC issuer. The chart stops on any other value. |
+| `workloadsJwt.jwksService` | the `dex` Service | The Service that serves the keys of the OIDC issuer, for `modelAuth: jwt`. |
+| `scripts/api-key.sh add <client>` | none | Make a random key for a new client, add it to the Secret, and print a curl example. Makes the Secret if it does not exist. |
+| `scripts/api-key.sh revoke <client>` | none | Remove the key of the client from the Secret. |
 
 ## `token-factory/tests/smoke.sh`
 
