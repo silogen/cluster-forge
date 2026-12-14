@@ -22,6 +22,7 @@ spec:
   - amdenterpriseai/aim-base:2026.15
   - amdenterpriseai/aim-base:2026.16
   - amdenterpriseai/aim-base:2026.22
+  - amdenterpriseai/aim-base:2026.26.0
   maxModels: 20
   registry: docker.io
   syncInterval: 1h
@@ -100,6 +101,36 @@ spec:
     # DeepSeek-V4-Flash-0731: vLLM 0.28.0, built on aim-base:2026.11.0
     # - image: amdenterpriseai/aim-base:2026.11.0
     - image: amdenterpriseai/aim-deepseek-ai-deepseek-v4-flash-0731:2026.11.0
+  maxModels: 100
+  registry: docker.io
+  syncInterval: 1h
+---
+apiVersion: aim.eai.amd.com/v1alpha1
+kind: AIMClusterModelSource
+metadata:
+  name: amd-aim-instinct-2026.22.0
+spec:
+  filters:
+    # - image: amdenterpriseai/aim-base:2026.22
+    - image: amdenterpriseai/aim-qwen-qwen3-8-27b:2026.22.1
+    - image: amdenterpriseai/aim-google-gemma-4-12b-it:2026.22.0
+    - image: amdenterpriseai/aim-google-gemma-4-26b-a4b-it:2026.22.1
+    - image: amdenterpriseai/aim-meta-models-muse-glimmer-30b:2026.22.0
+    - image: amdenterpriseai/aim-zai-org-glm-5-3-flash:2026.22.0
+  maxModels: 100
+  registry: docker.io
+  syncInterval: 1h
+---
+apiVersion: aim.eai.amd.com/v1alpha1
+kind: AIMClusterModelSource
+metadata:
+  name: amd-aim-instinct-2026.26.0
+spec:
+  filters:
+    # vLLM 0.34.0, built on aim-base:2026.26
+    # - image: amdenterpriseai/aim-base:2026.26.0
+    - image: amdenterpriseai/aim-moonshotai-kimi-k3:2026.26.0
+    - image: amdenterpriseai/aim-openai-gpt-oss-120b:2026.26.0
   maxModels: 100
   registry: docker.io
   syncInterval: 1h
