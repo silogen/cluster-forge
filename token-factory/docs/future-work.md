@@ -43,7 +43,11 @@ on a real cluster. The last items are requests to other teams.
   `helmops.go` gives three attempts 20 seconds apart, and the webhook of the
   release needs longer when the image still pulls. A second run of the
   installer passes. Make the retry wait for the webhook Deployment instead of
-  a fixed sleep.
+  a fixed sleep. Between two attempts, the retry also uninstalls a failed
+  first release, and that removes the Deployment of the webhook. A sequence
+  that passed on a test cluster keeps the failed release: install, then
+  `kubectl rollout status deployment/kserve-controller-manager -n
+  kserve-system`, then install again as an upgrade.
 - The AIM images of the 0.8.5 release do not run on a host whose amdgpu
   driver is older than their ROCm. On `useocpm2m-silogen-014`, driver
   6.19.14 with the ROCm 7.0.2 amdsmi of the image, `amdsmi_get_gpu_activity`
