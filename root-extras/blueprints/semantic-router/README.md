@@ -16,6 +16,7 @@ For an example of the blueprint integrated with platform components, see [Enterp
 - [Models](#models)
 - [API keys](#api-keys)
 - [Quota](#quota)
+- [Rate limit](#rate-limit)
 - [Dashboard](#dashboard)
 - [Monitoring](#monitoring)
 - [Storage](#storage)
@@ -153,6 +154,7 @@ kubectl -n envoy-gateway-system port-forward svc/sr-gateway 8080:8080
 | A model name in `config.providers.models`, such as `small-model` | That model answers. |
 | A missing or invalid key | 401 |
 | A spent [quota](#quota) | 429 |
+| More requests than the [rate limit](#rate-limit) | 429 |
 
 ### Check a decision
 
@@ -227,6 +229,30 @@ The rate-limit service in `install/ratelimit.yaml` enforces the budgets. Without
 
 For a higher limit for one named client, see [`examples/quota-tiers-example.md`](examples/quota-tiers-example.md). That policy replaces the policy of the chart, so set `quota.enabled: false` with it.
 
+## Rate limit
+
+A rate limit sets the maximum number of requests for each client key in one window: one limit over all models, and one limit for each model. A request over a limit gets 429 and does not reach the model. The quota counts tokens, and the rate limit counts requests.
+
+The rate limit is off by default. Enable it in `my-values.yaml`:
+
+```yaml
+rateLimit:
+  enabled: true
+```
+
+| Value | Default | Use |
+|---|---|---|
+| `rateLimit.enabled` | `false` | `true` adds the policy |
+| `rateLimit.perKey.requests` | `120` | Requests for each key to all models in one window |
+| `rateLimit.perKey.unit` | `Minute` | The window: `Second`, `Minute`, `Hour`, `Day`, `Week`, `Month` or `Year` |
+| `rateLimit.perModel.requests` | `60` | Requests for each key to one model in one window |
+| `rateLimit.perModel.limits.<model>` | `rateLimit.perModel.requests` | The requests for one model |
+| `rateLimit.perModel.unit` | `Minute` | The window |
+| `rateLimit.type` | `Local` | `Local` counts in the `sr-gateway` proxy pod. `Global` counts in Redis. |
+| `rateLimit.shadowMode` | `false` | With `Global`, `true` counts the requests and rejects none |
+
+`Local` needs no other component. For the behavior of each type, and the setup of `Global`, see [Rate limit](docs/rate_limit.md).
+
 ## Dashboard
 
 Sign in at `https://sr-dashboard.<domain>` with the e-mail in `bootstrap.dashboardAdmin.email`. Read the password:
@@ -271,6 +297,7 @@ The install creates two PersistentVolumeClaims in the default StorageClass of th
 |---|---|
 | [Models](docs/models.md) | All model settings, and the key types for a remote API |
 | [Request path](docs/request_path.md) | The objects of the gateway chart, and the fallback without the AI Gateway |
+| [Rate limit](docs/rate_limit.md) | The rules of the rate limit, the Local and Global types, and the rate limit with the quota |
 | [Monitoring](docs/monitoring.md) | The access log, the Prometheus scrape configuration, the dashboards, and the alerts |
 | [Enterprise AI stack](docs/enterprise_ai_stack.md) | The blueprint on the AMD Enterprise AI stack |
 | [`examples/models-values.yaml`](examples/models-values.yaml) | Values for two model endpoints and their routing recipe |

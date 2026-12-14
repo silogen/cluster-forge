@@ -16,6 +16,7 @@ If the router is unreachable, `failOpen: true` sends requests to the catch-all r
 | `ConfigMap`, `Deployment`, `Service` `<backend>-key-proxy` | `upstream-key-proxy.yaml` | upstream key proxy, one per model with `apiKeyType: Header` |
 | `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
 | `QuotaPolicy` `<backend>` | `quota.yaml` | token budgets, one policy per model |
+| `BackendTrafficPolicy` `semantic-router-ratelimit` | `ratelimit.yaml` | request rate limits, with `rateLimit.enabled`. See [Rate limit](rate_limit.md). |
 | `Deployment`, `Service`, `PersistentVolumeClaim` | `vllm.yaml` | the bundled small model, with `smallModel.vllm` |
 | `AIMService` | `aimservice.yaml` | the bundled small model, with `smallModel.aim` |
 | `Job` `sr-bootstrap` | `bootstrap.yaml` | creates the Secrets |
@@ -27,6 +28,6 @@ If the router is unreachable, `failOpen: true` sends requests to the catch-all r
 
 Set `routing.mode: envoy` on a cluster that lacks the AI Gateway CRDs, and point `config.providers.models` at in-cluster Services only.
 
-In envoy mode the chart routes each model to its Service. It does not render `sr-gateway`, the AI Gateway route, or the quota policy. This path has no token quota, no per-model schema translation, no external backend, and no `gen_ai_*` metrics.
+In envoy mode the chart routes each model to its Service. It does not render `sr-gateway`, the AI Gateway route, or the quota policy. This path has no token quota, no rate limit, no per-model schema translation, no external backend, and no `gen_ai_*` metrics.
 
 [`manifests/gateway-routing-direct-envoy.yaml`](../manifests/gateway-routing-direct-envoy.yaml) is an annotated example. The chart does not apply it.

@@ -1,0 +1,68 @@
+{{- $rl := .Values.rateLimit }}
+{{- if $rl.enabled }}
+{{- if ne .Values.routing.mode "aigw" }}
+{{- fail "rateLimit.enabled needs routing.mode aigw" }}
+{{- end }}
+{{- if not (has $rl.type (list "Local" "Global")) }}
+{{- fail "rateLimit.type must be Local or Global" }}
+{{- end }}
+{{- if and $rl.shadowMode (eq $rl.type "Local") }}
+{{- fail "rateLimit.shadowMode needs rateLimit.type Global" }}
+{{- end }}
+{{- $units := list "Second" "Minute" "Hour" "Day" "Week" "Month" "Year" }}
+{{- range $key := list "perKey" "perModel" }}
+{{- if not (has (index $rl $key).unit $units) }}
+{{- fail (printf "rateLimit.%s.unit must be one of: %s" $key (join ", " $units)) }}
+{{- end }}
+{{- end }}
+{{- $models := .Values.config.providers.models }}
+{{- if and (eq $rl.type "Local") (gt (len $models) 15) }}
+{{- fail "rateLimit.type Local holds 16 rules: one for the key and one for each of 15 models. Use Global for more models." }}
+{{- end }}
+{{- $modelLimits := $rl.perModel.limits | default dict }}
+# The filter runs after api_key_auth sets x-api-key-id and after the router
+# sets x-vsr-route-model. The public HTTPRoute and the sr-gateway Lua remove
+# both headers from the client request.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: semantic-router-ratelimit
+  namespace: semantic-router
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: sr-gateway
+  rateLimit:
+    {{ lower $rl.type }}:
+      rules:
+        # One bucket per client key over all routes of sr-gateway. It also
+        # counts the requests on the catch-all rule, which have no model header.
+        - clientSelectors:
+            - headers:
+                - name: x-api-key-id
+                  type: Distinct
+          limit:
+            requests: {{ $rl.perKey.requests | int64 }}
+            unit: {{ $rl.perKey.unit }}
+          shared: true
+          {{- if $rl.shadowMode }}
+          shadowMode: true
+          {{- end }}
+        {{- range $model := $models }}
+        # One bucket per client key for model {{ $model.name }}.
+        - clientSelectors:
+            - headers:
+                - name: x-api-key-id
+                  type: Distinct
+                - name: x-vsr-route-model
+                  type: Exact
+                  value: {{ $model.name | quote }}
+          limit:
+            requests: {{ get $modelLimits $model.name | default $rl.perModel.requests | int64 }}
+            unit: {{ $rl.perModel.unit }}
+          {{- if $rl.shadowMode }}
+          shadowMode: true
+          {{- end }}
+        {{- end }}
+{{- end }}

@@ -92,6 +92,33 @@ kubectl -n semantic-router rollout restart deployment gpt-5-6-terra-key-proxy
 
 The `envoy-ai-gateway-ratelimit` Application in `extraApps.yaml` installs the rate-limit service that enforces the `QuotaPolicy`. It deploys `sources/envoy-ai-gateway-ratelimit/0.1.0` at the cluster-forge revision of the cluster.
 
+## Rate limit
+
+Set the `rateLimit` values in `extra-apps/semantic-router/values.yaml`. [Rate limit](rate_limit.md) describes the two types. `Local` needs no other component.
+
+For `Global`, the Redis of the `envoy-ai-gateway-ratelimit` Application holds the counters. Add the rate-limit backend to the `envoy-gateway` app in `values.yaml` of the cluster-values repo, then commit and push:
+
+```yaml
+apps:
+  envoy-gateway:
+    valuesObject:
+      config:
+        envoyGateway:
+          rateLimit:
+            backend:
+              type: Redis
+              redis:
+                url: envoy-ai-gateway-ratelimit-redis.envoy-gateway-system.svc.cluster.local:6379
+```
+
+Envoy Gateway reads its configuration at start. After the `envoy-gateway` Application syncs, restart it:
+
+```bash
+kubectl -n envoy-gateway-system rollout restart deploy/envoy-gateway
+```
+
+This configuration applies to every Gateway on the cluster.
+
 ## Monitoring
 
 `values_eai.yaml` connects the blueprint to the `otel-lgtm-stack` monitoring stack:

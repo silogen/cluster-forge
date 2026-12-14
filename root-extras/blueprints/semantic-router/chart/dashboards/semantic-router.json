@@ -242,7 +242,7 @@
       "id": 7,
       "type": "timeseries",
       "title": "sr-gateway responses by status class",
-      "description": "Responses to clients. 401 is a missing or invalid API key, 429 a spent quota.",
+      "description": "Responses to clients. 401 is a missing or invalid API key, 429 a spent quota or a rate limit.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

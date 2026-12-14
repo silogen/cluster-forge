@@ -256,6 +256,28 @@ quota:
   limits:
     gpt-5.6-terra: 50000
 
+# BackendTrafficPolicy on sr-gateway: a request rate limit per client key, and
+# per client key and model. Requires routing.mode aigw. See docs/rate_limit.md.
+rateLimit:
+  enabled: false
+  # Local counts in each sr-gateway proxy pod. Global counts in Redis, through
+  # the rate-limit service of Envoy Gateway.
+  type: Local
+  # Global only. true counts requests and rejects none.
+  shadowMode: false
+  # Requests of one client key to all models.
+  perKey:
+    requests: 120
+    # Second, Minute, Hour, Day, Week, Month or Year.
+    unit: Minute
+  # Requests of one client key to one model.
+  perModel:
+    requests: 60
+    unit: Minute
+    # Per-model requests, keyed by router model name. Other models use
+    # `requests`.
+    limits: {}
+
 monitoring:
   # Grafana dashboard ConfigMap with label grafana_dashboard, for a Grafana
   # sidecar.
