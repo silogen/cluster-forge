@@ -1,0 +1,5 @@
+# AI Gateway v1.3.0 Helm values. x-api-key-id is the client id that the
+# SecurityPolicy forwards. It becomes api_key_id on the gen_ai_* metrics.
+controller:
+  requestHeaderAttributes: x-api-key-id:api_key_id
+  metricsRequestHeaderAttributes: x-api-key-id:api_key_id

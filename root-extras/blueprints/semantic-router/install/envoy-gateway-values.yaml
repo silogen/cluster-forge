@@ -1,0 +1,35 @@
+# Envoy Gateway v1.10.0 Helm values for the AI Gateway extension. For an
+# Envoy Gateway that exists, add these keys to its values.
+
+config:
+  envoyGateway:
+    gateway:
+      controllerName: gateway.envoyproxy.io/gatewayclass-controller
+    provider:
+      type: Kubernetes
+    extensionApis:
+      enableEnvoyPatchPolicy: true
+      # Backend objects for the AI Gateway backends.
+      enableBackend: true
+      # Lua EnvoyExtensionPolicy in sr-gateway-extproc.yaml.
+      enableLua: true
+    extensionManager:
+      hooks:
+        xdsTranslator:
+          translation:
+            listener:
+              includeAll: true
+            route:
+              includeAll: true
+            cluster:
+              includeAll: true
+            secret:
+              includeAll: true
+          post:
+            - Translation
+            - Cluster
+            - Route
+      service:
+        fqdn:
+          hostname: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
+          port: 1063

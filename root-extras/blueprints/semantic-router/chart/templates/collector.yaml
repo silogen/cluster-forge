@@ -1,0 +1,147 @@
+{{- $c := .Values.monitoring.collector }}
+{{- if $c.enabled }}
+{{- $endpoint := required "monitoring.collector.otlpEndpoint is required when the collector is enabled" $c.otlpEndpoint }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sr-metrics-collector
+  namespace: semantic-router
+---
+# Router endpoints, for job semantic-router.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sr-metrics-collector
+  namespace: semantic-router
+rules:
+  - apiGroups: [""]
+    resources: ["endpoints", "pods", "services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sr-metrics-collector
+  namespace: semantic-router
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sr-metrics-collector
+subjects:
+  - kind: ServiceAccount
+    name: sr-metrics-collector
+    namespace: semantic-router
+---
+# sr-gateway proxy pods, which Envoy Gateway runs in envoy-gateway-system.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sr-metrics-collector
+  namespace: envoy-gateway-system
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sr-metrics-collector
+  namespace: envoy-gateway-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sr-metrics-collector
+subjects:
+  - kind: ServiceAccount
+    name: sr-metrics-collector
+    namespace: semantic-router
+---
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: sr-metrics
+  namespace: semantic-router
+spec:
+  mode: deployment
+  replicas: 1
+  serviceAccount: sr-metrics-collector
+  image: {{ $c.image | quote }}
+  resources:
+    {{- toYaml $c.resources | nindent 4 }}
+  config:
+    receivers:
+      prometheus:
+        config:
+          global:
+            scrape_interval: {{ $c.scrapeInterval }}
+          scrape_configs:
+            # The vLLM-SR dashboard queries job="semantic-router".
+            - job_name: semantic-router
+              kubernetes_sd_configs:
+                - role: endpoints
+                  namespaces:
+                    names: [semantic-router]
+              relabel_configs:
+                - source_labels: [__meta_kubernetes_service_name]
+                  regex: semantic-router-metrics
+                  action: keep
+                - source_labels: [__meta_kubernetes_endpoint_port_name]
+                  regex: metrics
+                  action: keep
+                - source_labels: [__meta_kubernetes_namespace]
+                  target_label: namespace
+                - source_labels: [__meta_kubernetes_pod_name]
+                  target_label: pod
+            # Envoy stats on port "metrics" and the AI Gateway gen_ai_* metrics
+            # on port "aigw-admin".
+            - job_name: sr-gateway
+              kubernetes_sd_configs:
+                - role: pod
+                  namespaces:
+                    names: [envoy-gateway-system]
+              relabel_configs:
+                - source_labels: [__meta_kubernetes_pod_label_gateway_envoyproxy_io_owning_gateway_name]
+                  regex: sr-gateway
+                  action: keep
+                - source_labels: [__meta_kubernetes_pod_label_gateway_envoyproxy_io_owning_gateway_namespace]
+                  regex: semantic-router
+                  action: keep
+                - source_labels: [__meta_kubernetes_pod_container_port_name]
+                  regex: metrics|aigw-admin
+                  action: keep
+                - source_labels: [__meta_kubernetes_pod_container_port_name]
+                  regex: metrics
+                  replacement: /stats/prometheus
+                  target_label: __metrics_path__
+                - source_labels: [__meta_kubernetes_pod_container_port_name]
+                  regex: aigw-admin
+                  replacement: /metrics
+                  target_label: __metrics_path__
+                - action: labelmap
+                  regex: __meta_kubernetes_pod_label_(.+)
+                - source_labels: [__meta_kubernetes_namespace]
+                  target_label: namespace
+                - source_labels: [__meta_kubernetes_pod_name]
+                  target_label: pod
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      batch: {}
+    exporters:
+      otlp:
+        endpoint: {{ $endpoint | quote }}
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        metrics:
+          receivers: [prometheus]
+          processors: [memory_limiter, batch]
+          exporters: [otlp]
+{{- end }}

@@ -25,12 +25,6 @@ spec:
       envoyService:
         type: ClusterIP
       envoyDeployment:
-        # The cluster collectors scrape proxy pods that carry these annotations.
-        pod:
-          annotations:
-            prometheus.io/scrape: "true"
-            prometheus.io/port: "19001"
-            prometheus.io/path: /stats/prometheus
         # Override Envoy Gateway's derived terminationGracePeriodSeconds
         # (= drainTimeout + 5m) back to the 360s default -- see
         # ai-gateway-proxy-config.yaml for why the two timers are independent
@@ -67,7 +61,7 @@ spec:
               backendCluster: "%UPSTREAM_CLUSTER%"
               model: "%REQ(x-vsr-route-model)%"
               # These three are what make per-key spend measurable and
-              # alertable -- see the README's observability section. They come
+              # alertable -- see docs/monitoring.md. They come
               # from llmRequestCosts on the AIGatewayRoute in gateway-routing.yaml;
               # without that, these are always empty.
               llm_input_token: "%DYNAMIC_METADATA(io.envoy.ai_gateway:llm_input_token)%"

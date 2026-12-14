@@ -1,238 +1,203 @@
-# Extras blueprint: vLLM Semantic Router
+# Blueprint: vLLM Semantic Router
 
-[semantic-router](https://github.com/vllm-project/semantic-router) chooses a
-backend model for each request. This extras blueprint, installed through
-cluster-forge `extraApps`, deploys the router, the
-dashboard, and the Envoy gateway wiring. Envoy calls the router as an external
-processor. The router returns a model name. Envoy sends the request to that
-model's backend.
+[vLLM Semantic Router](https://github.com/vllm-project/semantic-router) is a decision layer which gives clients one API for many models. For each request, it evaluates signals from the prompt, such as task complexity, against the decisions in a routing recipe, and selects one of the configured backends: a model in the cluster, or a remote API. Its web dashboard shows the configuration and the routing decisions. See the [upstream documentation](https://vllm-sr.ai/docs/intro/) for more details.
 
-The default install has two routes:
+This blueprint installs the router and its dashboard behind an Envoy gateway, on bare metal or on a Kubernetes cluster that you already operate. The gateway checks the client API key, asks the router for a model, sends the request to the backend of that model, and charges the tokens to the quota of the key. [Request path](docs/request_path.md) describes the objects.
 
-| Route | Prompts | Backend |
-|---|---|---|
-| `default-route` | Easy and all other prompts | `llama-3.2-3b`, served by vLLM on CPU in the cluster |
-| `hard-to-large` | Hard prompts | `gpt-5.6-terra`, behind the AMD LLM gateway (`llm-api.amd.com`) |
+You supply the models as OpenAI-compatible endpoints. The example values have two models: hard prompts go to the large model, and all other prompts go to the small model.
 
-The install also provides client API keys, per-key token quotas, a dashboard
-admin, metrics, and a Grafana dashboard. A bootstrap Job creates every Secret
-that the install needs, so the install works with no manual steps except the
-upstream key (see [Upstream key](#upstream-key)).
+For an example of the blueprint integrated with platform components, see [Enterprise AI stack](docs/enterprise_ai_stack.md).
 
-A bloomed cluster has the Gateway API CRDs, the Envoy Gateway CRDs, the AI
-Gateway CRDs, the AIM engine, and the shared `https` Gateway. The small model
-runs on CPU.
+## Contents
+
+- [Prerequisites](#prerequisites)
+- [Install](#install)
+- [Send a request](#send-a-request)
+- [Models](#models)
+- [API keys](#api-keys)
+- [Quota](#quota)
+- [Dashboard](#dashboard)
+- [Monitoring](#monitoring)
+- [Storage](#storage)
+- [More documentation](#more-documentation)
+
+## Prerequisites
+
+| Item | Requirement |
+|---|---|
+| Kubernetes | 1.32 or later |
+| Tools | `kubectl`, and `helm` 3.8 or later |
+| Storage | A default StorageClass. Without one, see [Storage](#storage). |
+| Models | An OpenAI-compatible endpoint for each model: a Service in the cluster, or a remote API |
+| Gateway with TLS (optional) | A Gateway that terminates TLS for the router hostname and the dashboard hostname, with DNS records. Without it, use port-forwarding. |
+| Prometheus and Grafana (optional) | See [Monitoring](#monitoring). |
 
 ## Install
 
-Every file the Application reads is in the cluster-forge repo. The overlay
-needs only the `extraApps` entries from [`extraApps.yaml`](extraApps.yaml).
-Add them under `extraApps` in `extra-apps-values.yaml` in the cluster-values
-repo, then commit and push:
+Commands listed here should be run from this directory. They read `values.yaml`, the files in `install/`, and the gateway chart in `chart/`.
+
+### 1. Envoy Gateway
+
+Install Envoy Gateway with the AI Gateway extension, and its GatewayClass:
 
 ```bash
-yq eval-all -i 'select(fileIndex == 0) * select(fileIndex == 1)' \
-  extra-apps-values.yaml \
-  /path/to/cluster-forge/root-extras/blueprints/semantic-router/extraApps.yaml
+helm upgrade -i eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
+  -n envoy-gateway-system --create-namespace -f install/envoy-gateway-values.yaml
+kubectl -n envoy-gateway-system wait --timeout=5m deploy/envoy-gateway --for=condition=Available
+kubectl apply -f install/gatewayclass.yaml
 ```
 
-Watch the Applications:
+If Envoy Gateway v1.10.0 runs already, do these steps instead:
+
+1. Add the keys in `install/envoy-gateway-values.yaml` to its Helm values, and upgrade it.
+2. Restart it with `kubectl -n envoy-gateway-system rollout restart deploy/envoy-gateway`.
+3. Set `routing.gatewayClassName` to its GatewayClass in `my-values.yaml` (step 3).
+
+### 2. AI Gateway
+
+Install the AI Gateway CRDs, the AI Gateway controller, and the rate-limit service that enforces the [quota](#quota):
 
 ```bash
-kubectl get application semantic-router envoy-ai-gateway-ratelimit -n argocd -w
+helm upgrade -i aieg-crd oci://docker.io/envoyproxy/ai-gateway-crds-helm --version v1.3.0 \
+  -n envoy-ai-gateway-system --create-namespace
+helm upgrade -i aieg oci://docker.io/envoyproxy/ai-gateway-helm --version v1.3.0 \
+  -n envoy-ai-gateway-system -f install/ai-gateway-values.yaml
+kubectl -n envoy-ai-gateway-system wait --timeout=5m deploy/ai-gateway-controller --for=condition=Available
+kubectl apply -f install/ratelimit.yaml
 ```
 
-`cluster-forge-extras` renders the two Applications. `semantic-router` syncs
-the router chart and the gateway chart with the hostnames `sr-dashboard.<domain>`
-and `sr.<domain>`. `envoy-ai-gateway-ratelimit` is the rate-limit service that
-the quota needs. `selfHeal: true` restores both from git.
+### 3. Values file
 
-The Applications read defaults from this directory at the cluster-forge
-revision of the cluster, so a cluster-forge upgrade changes the defaults.
-Overrides live in `extra-apps/semantic-router/values.yaml` in the cluster-values
-repo. The file is optional.
-
-Do not list `envoy-ai-gateway-ratelimit` in `enabledApps` as well. Two
-Applications would own the same objects.
-
-### Bare cluster
-
-A cluster without cluster-forge needs the gateway stack from cluster-forge
-`sources/`, a default StorageClass, and Envoy Gateway v1.10.0. Set `CF` to a
-cluster-forge checkout:
+Start `my-values.yaml` from the example values for the models:
 
 ```bash
-CF=/path/to/cluster-forge
-S=$CF/root-extras/blueprints/semantic-router
+cp examples/models-values.yaml my-values.yaml
 ```
 
-Install the AI Gateway CRDs, the controller, and the rate-limit service:
+In `my-values.yaml`, set the name, the model id and the endpoint of each model. [Models](#models) describes the settings.
 
-```bash
-helm template inference-extension-crds $CF/sources/inference-extension-crds/v1.6.2 \
-  | kubectl apply --server-side -f -
-helm template aieg-crd $CF/sources/envoy-ai-gateway-crds/v1.3.0 -n envoy-ai-gateway-system \
-  | kubectl apply --server-side -f -
-kubectl create namespace envoy-ai-gateway-system
-helm template aieg $CF/sources/envoy-ai-gateway/v1.3.0 -n envoy-ai-gateway-system \
-  --set controller.mcp.sessionEncryption.seed="$(openssl rand -hex 16)" \
-  --set controller.fileIDEncryption.seed="$(openssl rand -hex 16)" > aieg.yaml
-kubectl apply -f aieg.yaml
-helm template ratelimit $CF/sources/envoy-ai-gateway-ratelimit/0.1.0 -n envoy-gateway-system \
-  | kubectl apply -n envoy-gateway-system -f -
+Then add the two hostnames, the Gateway that terminates TLS for them, and the e-mail of the dashboard admin:
+
+```yaml
+routing:
+  hostname: sr.<domain>
+  parentRef:
+    name: <gateway>
+    namespace: <gateway-namespace>
+dashboard:
+  httpRoute:
+    hostname: sr-dashboard.<domain>
+    parentRef:
+      name: <gateway>
+      namespace: <gateway-namespace>
+bootstrap:
+  dashboardAdmin:
+    email: admin@<domain>
 ```
 
-Keep `aieg.yaml` and apply that file again rather than a new render: each
-render generates new seeds and a new webhook CA.
+For an example of such a Gateway, see [Gateway and TLS on the EAI stack](docs/enterprise_ai_stack.md#gateway-and-tls).
 
-Enable the AI Gateway extension in Envoy Gateway, then restart it. The
-extension watches the AI Gateway CRDs, which must exist before the restart:
+Without a Gateway, add these lines instead. You then reach the router and the dashboard with port-forwarding:
 
-```bash
-kubectl -n envoy-gateway-system get cm envoy-gateway-config \
-  -o jsonpath='{.data.envoy-gateway\.yaml}' > envoy-gateway.yaml
-yq -i '.extensionApis = {"enableBackend": true, "enableLua": true} |
-  .extensionManager = (load("'$CF'/root/values.yaml") | .apps["envoy-gateway"].valuesObject.config.envoyGateway.extensionManager)' \
-  envoy-gateway.yaml
-kubectl -n envoy-gateway-system create cm envoy-gateway-config \
-  --from-file=envoy-gateway.yaml --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n envoy-gateway-system rollout restart deploy/envoy-gateway
+```yaml
+dashboard:
+  httpRoute:
+    enabled: false
 ```
 
-Create the namespace and the Hugging Face token for the gated small model:
+All other changes to the defaults in `values.yaml` also go in `my-values.yaml`. Helm merges maps and replaces lists, so a list in `my-values.yaml` must be complete.
+
+### 4. Router and gateway
+
+Create the namespace, then apply the router chart and the gateway chart. Both charts read the same values files:
 
 ```bash
 kubectl create namespace semantic-router
-kubectl -n semantic-router create secret generic hf-token --from-literal=token=<token>
+helm template semantic-router oci://ghcr.io/vllm-project/charts/semantic-router --version 0.5.0 \
+  -n semantic-router -f values.yaml -f my-values.yaml | kubectl apply -n semantic-router -f -
+helm template semantic-router ./chart \
+  -n semantic-router -f values.yaml -f my-values.yaml | kubectl apply -f -
 ```
 
-Apply the router chart and the gateway chart. Set `routing.gatewayClassName`
-to the cluster's Envoy Gateway GatewayClass:
+The router downloads its models at the first start. Wait until all pods are ready:
 
 ```bash
-helm template semantic-router oci://ghcr.io/vllm-project/charts/semantic-router --version 0.5.0 \
-  -n semantic-router -f $S/values.yaml --set dashboard.httpRoute.hostname=sr-dashboard.<domain> \
-  | kubectl apply -n semantic-router -f -
-helm template semantic-router $S/chart -n semantic-router -f $S/values.yaml \
-  --set routing.gatewayClassName=<gatewayclass> \
-  --set routing.hostname=sr.<domain> --set bootstrap.dashboardAdmin.email=admin@<domain> \
-  | kubectl apply -f -
+kubectl -n semantic-router get pods -w
 ```
 
-The routes attach to the Gateway `https` in `envoy-gateway-system`, which
-terminates TLS. Without that Gateway, add `--set dashboard.httpRoute.enabled=false`
-to the router chart and reach the router through its inner Gateway:
+Run the two `helm template` commands again after each change to `my-values.yaml`. `kubectl apply` keeps an object that a change removes from the charts, such as the `QuotaPolicy` of a model that you remove. Delete it with `kubectl delete`.
+
+Chart version `0.5.0` and both image tags in `values.yaml`, `v0.5.0`, are one release of the router. Change them together.
+
+## Send a request
+
+Read the key of the default client, and send a request with the key as a bearer token:
+
+```bash
+KEY=$(kubectl -n semantic-router get secret semantic-router-client-keys \
+  -o jsonpath='{.data.default}' | base64 -d)
+curl https://sr.<domain>/v1/chat/completions \
+  -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+Without a Gateway, forward the port of `sr-gateway` and send the request to `http://localhost:8080/v1/chat/completions`:
 
 ```bash
 kubectl -n envoy-gateway-system port-forward svc/sr-gateway 8080:8080
-kubectl -n semantic-router port-forward svc/semantic-router-dashboard 8700:8700
 ```
+
+| Request | Result |
+|---|---|
+| Model `auto` or `vllm-sr/auto` | The router selects the model. |
+| A model name in `config.providers.models`, such as `small-model` | That model answers. |
+| A missing or invalid key | 401 |
+| A spent [quota](#quota) | 429 |
+
+### Check a decision
+
+The management API of the router shows which model the router selects for a prompt, and sends no request to a backend. It is on port 8080 of the router Service and has no public route:
+
+```bash
+kubectl -n semantic-router port-forward svc/semantic-router 8081:8080
+curl -sX POST localhost:8081/api/v1/routing/preview \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Write a Python function to implement a binary search tree"}'
+```
+
+The response field `selected_model` is the model that the router selects.
 
 ## Models
 
-`config.providers.models` lists the models. The gateway chart builds one AI
-Gateway backend for each entry from `backend_refs[0].endpoint`, which is
-`<host>:<port>`. `name` is the router model name, the `x-vsr-route-model` value,
-and the key of `quota.limits`. `provider_model_id` is the id the backend
-expects, the route's `modelNameOverride` and the quota `modelName`.
-`config.providers.defaults.model` is the catch-all. Names must differ.
+The router selects among the models in `config.providers.models`. Each model is an OpenAI-compatible endpoint: a Service in the cluster, or a remote API. [`examples/models-values.yaml`](examples/models-values.yaml) has two models, and the recipe that sends hard prompts to `large-model` and all other prompts to `small-model`.
 
-Settings that the router config has no field for are in `backends`, keyed by
-model name: `tls`, `schemaPrefix`, `apiKeySecret`, `apiKeyType` and
-`apiKeyHeader`.
+| Setting | Use |
+|---|---|
+| `name` | The model name in requests, in `quota.limits`, and in the recipe. `config.providers.defaults.model` and each `modelRefs` entry in `config.recipes` must be a `name`. |
+| `provider_model_id` | The model id that the endpoint expects |
+| `backend_refs[0].endpoint` | `<host>:<port>` of the endpoint |
+| `backends.<name>` | For a remote API: `tls: true`, and in `apiKeySecret` the name of a Secret with the key in data key `apiKey` |
 
-To use other models, override `config.providers.models`,
-`config.providers.defaults`, `config.recipes` and `backends` together in the
-overlay values file. Helm replaces lists, so each list must be complete.
+For all model settings and the key types for a remote API, see [Models](docs/models.md). For the recipe, see [`examples/complexity-routing-example.md`](examples/complexity-routing-example.md).
 
-### Small model
-
-The small model, `meta-llama/Llama-3.2-3B-Instruct`, is served by one of two
-servers. Enable one, and set the endpoint of `llama-3.2-3b` to its Service:
-
-| Server | Objects | Endpoint | Runs on |
-|---|---|---|---|
-| `smallModel.vllm` (default) | `Deployment`, `Service` and cache `PersistentVolumeClaim` `vllm-llama-3-2-3b` | `vllm-llama-3-2-3b.semantic-router.svc.cluster.local:80` | CPU: 3 to 8 CPUs, 16 to 24 GiB |
-| `smallModel.aim` | `AIMService` `aim-llama-3-2-3b` | `aim-llama-3-2-3b-predictor.semantic-router.svc.cluster.local:80` | `platform: epyc` needs 92 or more EPYC cores; `platform: instinct` needs one AMD Instinct GPU |
-
-`smallModel.vllm` runs `vllm serve` from the AIM EPYC image, so it fits a
-16 vCPU node. To serve the model with the AIM engine on a GPU, set in the
-overlay values file:
-
-```yaml
-smallModel:
-  vllm:
-    enabled: false
-  aim:
-    enabled: true
-    platform: instinct
-config:
-  providers:
-    models:
-      # The complete list, with the llama-3.2-3b endpoint set to
-      # aim-llama-3-2-3b-predictor.semantic-router.svc.cluster.local:80.
-```
-
-Llama models are gated on Hugging Face. The model download reads `HF_TOKEN`
-from Secret `hf-token`, key `token`, so create it before the model starts:
-
-```bash
-kubectl -n semantic-router create secret generic hf-token --from-literal=token=<token>
-```
-
-To use a model that already runs, disable both servers and set the endpoint of
-the model to its Service.
-
-### Large model
-
-The large model is a route to the AMD LLM gateway, which accepts the key only
-in header `Ocp-Apim-Subscription-Key`. The gateway chart renders an
-`AIServiceBackend` with the path prefix `/openai/deployments/<deployment>` and
-a `Backend` for the upstream key proxy `gpt-5-6-terra-key-proxy`. The proxy is
-an Envoy `Deployment` that adds the key header and opens TLS to
-`llm-api.amd.com:443`. The client key stops at `sr-gateway`.
-
-#### Upstream key
-
-Secret `semantic-router-upstream-key` holds the key in data key `apiKey`. The
-bootstrap Job creates it with the value `unset`, so every request to the large
-model fails until you replace it:
-
-```bash
-kubectl -n semantic-router create secret generic semantic-router-upstream-key \
-  --from-literal=apiKey="$LLM_API_KEY" --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n semantic-router rollout restart deployment gpt-5-6-terra-key-proxy
-```
-
-The proxy reads the key once at start, so restart it after every key change.
-
-`backends.<model>.apiKeyType` selects how the key is sent:
-
-| `apiKeyType` | Header | Sent by |
-|---|---|---|
-| `Authorization` | `Authorization: Bearer <key>` | `BackendSecurityPolicy` on the AI Gateway |
-| `AzureAPIKey` | `api-key: <key>` | `BackendSecurityPolicy` on the AI Gateway |
-| `Header` | `<apiKeyHeader>: <key>` | the upstream key proxy (`upstreamKeyProxy`) |
+The defaults in `values.yaml` are the two models of the Enterprise AI stack, which the example values replace. See [Models on the EAI stack](docs/enterprise_ai_stack.md#models).
 
 ## API keys
 
-`SecurityPolicy` `semantic-router-apikey` reads Secret
-`semantic-router-client-keys`. The bootstrap Job creates it with one client,
-`default`. Each data key is one client. The key name becomes `x-api-key-id`, the
-bucket for the quota and a field in the access log.
+Secret `semantic-router-client-keys` holds the client keys. Each data key is one client: the name is the client id, and the value is the API key. The client id is the bucket for the quota, and `api_key_id` in the access log and the metrics. The bootstrap Job creates the Secret with one client, `default`.
 
-Read the default key:
-
-```bash
-kubectl -n semantic-router get secret semantic-router-client-keys \
-  -o jsonpath='{.data.default}' | base64 -d; echo
-```
-
-Add a client, or rotate its key, with a patch:
+Add a client, or rotate its key:
 
 ```bash
 kubectl -n semantic-router patch secret semantic-router-client-keys \
   --type merge -p "{\"stringData\":{\"my-client\":\"$(openssl rand -hex 32)\"}}"
+```
+
+Read the key of a client:
+
+```bash
+kubectl -n semantic-router get secret semantic-router-client-keys \
+  -o jsonpath='{.data.my-client}' | base64 -d; echo
 ```
 
 Remove a client:
@@ -242,141 +207,72 @@ kubectl -n semantic-router patch secret semantic-router-client-keys \
   --type json -p '[{"op":"remove","path":"/data/my-client"}]'
 ```
 
-Keep the Secret on the cluster, not in the overlay repo. The bootstrap Job
-never changes a Secret that exists. To add clients at install time, set
-`bootstrap.clientKeys.clients` in the overlay values file.
-
-Send traffic through the gateway with the key as a bearer token:
-
-```bash
-curl https://sr.<domain>/v1/chat/completions \
-  -H "Authorization: Bearer <key>" -H 'Content-Type: application/json' \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'
-```
-
-A missing or invalid key returns 401. The model names `auto` and `vllm-sr/auto`
-select a model with the router. A configured model name, such as
-`llama-3.2-3b`, goes to that model.
+Keep the Secret on the cluster, not in git. The bootstrap Job never changes a Secret that exists. To create more clients at the install, list them in `bootstrap.clientKeys.clients`.
 
 ## Quota
 
-The `QuotaPolicy` is a token budget for each client key and model: each
-response charges its `total_tokens`. The defaults are `quota.limit: 200000`
-tokens for each hour, and 50000 for `gpt-5.6-terra` (`quota.limits`). Once a
-budget is spent, requests get 429 until the window ends. Set
-`quota.shadowMode: true` to count without rejecting, and `quota.enabled: false`
-to remove the policy. Policy changes apply without restarts.
+Each client key has a token budget for each model. Each response charges its `total_tokens` to the budget. When the budget is spent, requests with that key to that model get 429 until the window ends.
 
-Enforcement needs the `envoy-ai-gateway-ratelimit` Application and AI Gateway
-v1.2.0 or later, which charges each client its own tokens. Without the
-Application the `QuotaPolicy` loads and requests succeed. The Service name
-`envoy-ai-gateway-ratelimit.envoy-gateway-system` is fixed in the chart.
+| Value | Default | Use |
+|---|---|---|
+| `quota.limit` | `200000` | Tokens for each key and model in one window |
+| `quota.limits.<model>` | `quota.limit` | The limit for one model |
+| `quota.duration` | `1h` | The window |
+| `quota.shadowMode` | `false` | `true` counts the tokens and rejects no request |
+| `quota.enabled` | `true` | `false` removes the policy |
 
-`examples/quota-tiers-example.md` shows a different limit per model and a
-higher limit for one named client. For that policy, set `quota.enabled` to
-false and add your own `QuotaPolicy` template. Two policies on the same
-backends both apply.
+A change to these values applies without a restart.
 
-## Monitoring
+The rate-limit service in `install/ratelimit.yaml` enforces the budgets. Without it, the `QuotaPolicy` loads and no request is rejected. The AI Gateway controller finds the service at `envoy-ai-gateway-ratelimit.envoy-gateway-system`, the default of its value `controller.quotaRateLimitServiceAddr`.
 
-| Source | How it is collected |
-|---|---|
-| Router metrics, port 9190 | Pod annotations `prometheus.io/*`. The `kubernetes-pods` collector job scrapes them. |
-| `sr-gateway` proxy metrics, port 19001 | Proxy pod annotations in the `EnvoyProxy`. |
-| `sr-gateway` access log | JSON on stdout, with `model`, `api_key_id`, and the token counts `llm_input_token`, `llm_output_token`, `llm_total_token`. |
-| Grafana dashboard `Semantic Router` | ConfigMap `semantic-router-dashboard`, loaded by the cluster Grafana sidecar. Disable it with `monitoring.dashboard.enabled: false`. |
-
-The dashboard shows request outcomes, status classes, completion, first-response
-and routing latency, in-flight requests, router pod count, and the cache hit
-rate.
+For a higher limit for one named client, see [`examples/quota-tiers-example.md`](examples/quota-tiers-example.md). That policy replaces the policy of the chart, so set `quota.enabled: false` with it.
 
 ## Dashboard
 
-The bootstrap Job creates Secret `semantic-router-dashboard-admin` with the
-admin e-mail `admin@<domain>`, the name `admin`, a random password, and the
-key that signs sessions. The dashboard creates the admin at start. Read the
-password:
+Sign in at `https://sr-dashboard.<domain>` with the e-mail in `bootstrap.dashboardAdmin.email`. Read the password:
 
 ```bash
 kubectl -n semantic-router get secret semantic-router-dashboard-admin \
   -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
-Sign in at `https://sr-dashboard.<domain>`. The dashboard reads the Secret
-only at start. If the dashboard started before the Secret existed, restart it:
+Without a Gateway, forward the port of the dashboard and sign in at `http://localhost:8700`:
+
+```bash
+kubectl -n semantic-router port-forward svc/semantic-router-dashboard 8700:8700
+```
+
+The bootstrap Job creates Secret `semantic-router-dashboard-admin` with the e-mail, the name `admin`, a random password, and the key that signs the sessions. The dashboard reads the Secret and creates the admin only at start. If the sign-in fails, the dashboard possibly started before the Secret existed. Restart it:
 
 ```bash
 kubectl -n semantic-router rollout restart deploy/semantic-router-dashboard
 ```
 
-The dashboard creates the admin only when the e-mail is absent from its
-database, so a new password does not replace an existing admin. To create the
-admin again, delete the dashboard volume and restart the pod.
+The dashboard creates the admin only when the e-mail is absent from its database, so a new password in the Secret does not change an admin that exists. To create the admin again, delete the dashboard volume and restart the pod.
 
-`allowOpenBootstrap: true` lets the first visitor create the admin. Use it for
-a short demo only.
+`dashboard.allowOpenBootstrap: true` lets the first visitor create the admin. Use it for a short demo only.
 
-## Check a decision
+## Monitoring
 
-Port 8080 is the management API. It has no public route.
-
-```bash
-kubectl -n semantic-router port-forward svc/semantic-router 8080:8080
-curl localhost:8080/health
-curl -sX POST localhost:8080/api/v1/routing/preview \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"Write a Python function to implement a binary search tree"}'
-```
-
-The response field `selected_model` is the model the router selects.
-
-## Request path
-
-The shared `https` Gateway terminates TLS and forwards `sr.<domain>` to
-`sr-gateway`. `sr-gateway` is a Gateway in namespace `semantic-router`. It runs
-the external processor, the model route, and the API-key policy. The router
-listens for that processor on port 50051, which needs `gateway.mode: extproc`
-in the values. The router does not proxy the request.
-
-| Object | Template | Role |
-|---|---|---|
-| `HTTPRoute` `semantic-router-gateway` | `gateway-routing.yaml` | `sr.<domain>` on the shared `https` Gateway, forwarded to `sr-gateway` |
-| `Gateway` `sr-gateway` | `sr-gateway.yaml` | HTTP data plane for this router |
-| `EnvoyExtensionPolicy` `sr-gateway-extproc` | `sr-gateway-extproc.yaml` | calls the router on port 50051 |
-| `AIGatewayRoute` `semantic-router` | `gateway-routing.yaml` | matches `x-vsr-route-model` |
-| `AIServiceBackend`, `Backend`, `BackendTLSPolicy`, `BackendSecurityPolicy` | `gateway-routing.yaml` | one set per model |
-| `ConfigMap`, `Deployment`, `Service` `<backend>-key-proxy` | `upstream-key-proxy.yaml` | upstream key proxy, one per model with `apiKeyType: Header` |
-| `SecurityPolicy` `semantic-router-apikey` | `gateway-routing.yaml` | requires the API key |
-| `QuotaPolicy` `<backend>` | `quota.yaml` | token budgets, one policy per model |
-| `Deployment`, `Service`, `PersistentVolumeClaim` | `vllm.yaml` | the small model, with `smallModel.vllm` |
-| `AIMService` | `aimservice.yaml` | the small model, with `smallModel.aim` |
-| `Job` `sr-bootstrap` | `bootstrap.yaml` | creates the Secrets |
-
-If the router is unreachable, `failOpen: true` sends requests to the catch-all
-rule, so the small model answers. `SecurityPolicy` targets `sr-gateway`. It
-cannot target an `AIGatewayRoute`. Leave the catch-all rule last. Envoy needs a
-match before it calls the external processor.
-
-## Direct Envoy fallback
-
-Set `routing.mode: envoy` on a cluster that lacks the AI Gateway CRDs, and point
-`config.providers.models` at in-cluster Services only.
-
-In envoy mode the chart routes each model to its Service. It does not render
-`sr-gateway`, the AI Gateway route, or the quota policy. This path has no
-token quota, no per-model schema translation, and no external backend.
-
-`manifests/gateway-routing-direct-envoy.yaml` is an annotated example. The
-chart does not apply it.
+The blueprint needs no monitoring stack: the `sr-gateway` access log records each request with its API key, model and token counts, and the dashboard shows the routing decisions. To connect Prometheus and Grafana, see [Monitoring](docs/monitoring.md).
 
 ## Storage
 
-`persistence.storageClassName: ""` omits the field. The cluster default
-StorageClass applies. The value `"-"` stores an explicit empty class, and the
-PVC stays Pending. Set a real class name when the cluster has no default.
+The install creates two PersistentVolumeClaims in the default StorageClass of the cluster. On a cluster with no default StorageClass, set a class for each in `my-values.yaml`:
 
-## Chart release
+| PersistentVolumeClaim | Size | Contents | Value |
+|---|---|---|---|
+| `semantic-router-models` | 10Gi | The models of the router | `persistence.storageClassName` |
+| `semantic-router-dashboard-data` | 1Gi | The dashboard admin, evaluation runs and workflows | `dashboard.persistence.storageClassName` |
 
-`targetRevision` in `extraApps.yaml` is the upstream release chart
-`oci://ghcr.io/vllm-project/charts/semantic-router`. Both image tags in
-`values.yaml` use the same release. Bump the three together.
+## More documentation
+
+| Document | Contents |
+|---|---|
+| [Models](docs/models.md) | All model settings, and the key types for a remote API |
+| [Request path](docs/request_path.md) | The objects of the gateway chart, and the fallback without the AI Gateway |
+| [Monitoring](docs/monitoring.md) | The access log, the Prometheus scrape configuration, the dashboards, and the alerts |
+| [Enterprise AI stack](docs/enterprise_ai_stack.md) | The blueprint on the AMD Enterprise AI stack |
+| [`examples/models-values.yaml`](examples/models-values.yaml) | Values for two model endpoints and their routing recipe |
+| [`examples/complexity-routing-example.md`](examples/complexity-routing-example.md) | A routing recipe that selects the model by prompt complexity |
+| [`examples/quota-tiers-example.md`](examples/quota-tiers-example.md) | A quota for each model, and a higher limit for one client |

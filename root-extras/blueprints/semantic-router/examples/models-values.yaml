@@ -1,0 +1,63 @@
+# Values for your own model endpoints: two models, and a recipe that sends hard
+# prompts to the large model and all other prompts to the small model. Copy the
+# file to your values file, and set the name, the model id and the endpoint of
+# each model.
+
+# values.yaml deploys a small model in the cluster. This turns it off.
+smallModel:
+  vllm:
+    enabled: false
+
+config:
+  providers:
+    # The catch-all model.
+    defaults:
+      model: small-model
+    models:
+      - name: small-model
+        # The model id that the endpoint expects.
+        provider_model_id: my-org/my-small-model
+        backend_refs:
+          - name: primary
+            provider: vllm
+            # <host>:<port> of an OpenAI-compatible endpoint.
+            endpoint: "my-small-model.my-namespace.svc.cluster.local:8000"
+            protocol: http
+            weight: 100
+      - name: large-model
+        provider_model_id: my-org/my-large-model
+        backend_refs:
+          - name: primary
+            provider: vllm
+            endpoint: "my-large-model.my-namespace.svc.cluster.local:8000"
+            protocol: http
+            weight: 100
+  # Each model in modelRefs is a name in providers.models.
+  recipes:
+    - name: default
+      signals:
+        complexity:
+          - name: task-complexity
+            description: "Distinguish simple factual queries from complex reasoning tasks."
+      decisions:
+        - name: hard-to-large
+          description: "Hard prompts use the large model."
+          priority: 200
+          rules:
+            operator: AND
+            conditions:
+              - type: complexity
+                name: task-complexity
+                label: hard
+          modelRefs:
+            - model: large-model
+              use_reasoning: false
+        - name: default-route
+          description: "Catch-all route. Easy and other prompts use the small model."
+          priority: 100
+          rules:
+            operator: AND
+            conditions: []
+          modelRefs:
+            - model: small-model
+              use_reasoning: false

@@ -1,11 +1,11 @@
 # Example: routing by prompt complexity
 
-The blueprint's `values.yaml` ships this sample. `gpt-5.6-terra` is the hard
-model. `llama-3.2-3b` is the catch-all, so it also serves easy prompts. The
-gateway chart builds one route per entry of `config.providers.models`.
+[`models-values.yaml`](models-values.yaml) has this recipe. `large-model` is
+the hard model. `small-model` is the catch-all, so it also serves easy prompts.
+The gateway chart builds one route per entry of `config.providers.models`.
 
-Override `config.providers` and `config.recipes` together in the overlay values
-file, and keep every model name in the decisions equal to a `providers.models`
+Override `config.providers` and `config.recipes` together in your values file,
+and keep every model name in the decisions equal to a `providers.models`
 name. Keep `config.version: v0.5` and
 `config.global.services.management_api.bind_address`. Dropping the bind
 address makes the dashboard report the router as not running.
@@ -20,8 +20,7 @@ that name and a `label`, such as `hard` or `easy`. Schema v0.5 has no
 ## The config
 
 The backends must already be up and reachable. The `providers.models` entries
-name the servers. They do not start the servers, except the small model, which
-`smallModel.aim` starts.
+name the servers. They do not start the servers.
 
 `hard-to-large` matches label `hard` and selects the large model.
 `default-route` has no conditions and selects the small model. To send easy

@@ -1,0 +1,9 @@
+# EAI stack integration, merged over values.yaml by the extraApps entry. The
+# overlay values file in the cluster-values repo merges over this file.
+
+monitoring:
+  # The LGTM Prometheus, which holds the collector's metrics.
+  prometheusUrl: http://lgtm-stack.otel-lgtm-stack.svc.cluster.local:9090
+  collector:
+    enabled: true
+    otlpEndpoint: lgtm-stack.otel-lgtm-stack.svc.cluster.local:4317

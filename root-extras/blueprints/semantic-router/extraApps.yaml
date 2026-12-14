@@ -16,6 +16,7 @@ extraApps:
           ignoreMissingValueFiles: true
           valueFiles:
             - $cluster-forge/root-extras/blueprints/semantic-router/values.yaml
+            - $cluster-forge/root-extras/blueprints/semantic-router/values_eai.yaml
             - $cluster-values/extra-apps/semantic-router/values.yaml
           parameters:
             - name: dashboard.httpRoute.hostname
@@ -28,6 +29,7 @@ extraApps:
           ignoreMissingValueFiles: true
           valueFiles:
             - $cluster-forge/root-extras/blueprints/semantic-router/values.yaml
+            - $cluster-forge/root-extras/blueprints/semantic-router/values_eai.yaml
             - $cluster-values/extra-apps/semantic-router/values.yaml
           parameters:
             - name: routing.hostname

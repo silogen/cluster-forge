@@ -205,7 +205,8 @@ Both requests' `api_key_id` and token counts land in `sr-gateway`'s access log
 (`sr-gateway-proxy-config.yaml`'s JSON format), so:
 
 ```bash
-kubectl -n envoy-gateway-system logs deploy/sr-gateway -f
+kubectl -n envoy-gateway-system logs -f -c envoy \
+  -l gateway.envoyproxy.io/owning-gateway-name=sr-gateway
 ```
 
 confirms which key each request was charged under. To see the actual bucket

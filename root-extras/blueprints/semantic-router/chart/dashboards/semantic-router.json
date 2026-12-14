@@ -2,7 +2,7 @@
   "title": "Semantic Router",
   "uid": "semantic-router",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "tags": [
     "semantic-router"
@@ -12,14 +12,27 @@
     "to": "now"
   },
   "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0
+      }
+    ]
+  },
   "panels": [
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Requests by outcome (router)",
+      "title": "Requests by API key",
+      "description": "AI Gateway requests through sr-gateway. api_key_id is the data key in Secret semantic-router-client-keys.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -38,20 +51,21 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (outcome) (rate(llm_request_outcomes_total{traffic_kind=\"inference\"}[5m]))",
-          "legendFormat": "{{outcome}}"
+          "expr": "sum by (api_key_id) (rate(gen_ai_server_request_duration_seconds_count{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval]))",
+          "legendFormat": "{{api_key_id}}"
         }
       ]
     },
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Requests by status class (sr-gateway)",
+      "title": "Requests by model",
+      "description": "Model that the backend receives (provider_model_id).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -70,20 +84,21 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (envoy_response_code_class) (rate(envoy_http_downstream_rq_xx{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[5m]))",
-          "legendFormat": "{{envoy_response_code_class}}xx"
+          "expr": "sum by (gen_ai_request_model) (rate(gen_ai_server_request_duration_seconds_count{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_request_model}}"
         }
       ]
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Completion latency p95",
+      "title": "Tokens by API key",
+      "description": "Input and output tokens each second.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -93,7 +108,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "short"
         },
         "overrides": []
       },
@@ -102,20 +117,21 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, model) (rate(llm_model_completion_latency_seconds_bucket[5m])))",
-          "legendFormat": "{{model}}"
+          "expr": "sum by (api_key_id, gen_ai_token_type) (rate(gen_ai_client_token_usage_sum{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\",gen_ai_token_type=~\"input|output\"}[$__rate_interval]))",
+          "legendFormat": "{{api_key_id}} {{gen_ai_token_type}}"
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "First response p95",
+      "title": "Tokens by model",
+      "description": "Input and output tokens each second.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -125,7 +141,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "short"
         },
         "overrides": []
       },
@@ -134,20 +150,21 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, model) (rate(llm_model_first_response_observation_seconds_bucket[5m])))",
-          "legendFormat": "{{model}}"
+          "expr": "sum by (gen_ai_request_model, gen_ai_token_type) (rate(gen_ai_client_token_usage_sum{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\",gen_ai_token_type=~\"input|output\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_request_model}} {{gen_ai_token_type}}"
         }
       ]
     },
     {
       "id": 5,
-      "type": "timeseries",
-      "title": "Routing latency p95",
+      "type": "table",
+      "title": "Tokens per API key and model, last hour",
+      "description": "Input plus output tokens in the last hour. Compare with quota.limit and quota.limits. The quota window is fixed, so this value only approximates the spent budget.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -157,7 +174,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "short"
         },
         "overrides": []
       },
@@ -166,20 +183,36 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(llm_model_routing_latency_seconds_bucket[5m])))",
-          "legendFormat": "routing"
+          "expr": "sum by (api_key_id, gen_ai_request_model) (increase(gen_ai_client_token_usage_sum{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\",gen_ai_token_type=~\"input|output\"}[1h]))",
+          "legendFormat": "{{api_key_id}} {{gen_ai_request_model}}",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "tokens"
+            }
+          }
         }
       ]
     },
     {
       "id": 6,
       "type": "timeseries",
-      "title": "In-flight requests by model",
+      "title": "Quota rejections",
+      "description": "Requests that the QuotaPolicy rejects with 429, for each backend cluster.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -189,7 +222,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "reqps"
         },
         "overrides": []
       },
@@ -198,20 +231,21 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum by (model) (llm_model_inflight_requests)",
-          "legendFormat": "{{model}}"
+          "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_ratelimit_over_limit{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_cluster_name}}"
         }
       ]
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Router pods up",
+      "title": "sr-gateway responses by status class",
+      "description": "Responses to clients. 401 is a missing or invalid API key, 429 a spent quota.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -221,7 +255,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "reqps"
         },
         "overrides": []
       },
@@ -230,20 +264,21 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum(up{namespace=\"semantic-router\",job=\"kubernetes-pods\"})",
-          "legendFormat": "router pods"
+          "expr": "sum by (envoy_response_code_class) (rate(envoy_http_downstream_rq_xx{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_response_code_class}}xx"
         }
       ]
     },
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Cache hit rate",
+      "title": "Backend responses by status class",
+      "description": "Responses from each backend, including the upstream key proxy. A 401 or 403 from the large model usually means that Secret semantic-router-upstream-key holds a wrong key.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -253,7 +288,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit"
+          "unit": "reqps"
         },
         "overrides": []
       },
@@ -262,10 +297,109 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
-          "expr": "sum(rate(llm_cache_plugin_hits_total[15m])) / clamp_min(sum(rate(llm_cache_plugin_hits_total[15m])) + sum(rate(llm_cache_plugin_misses_total[15m])), 1)",
-          "legendFormat": "hit rate"
+          "expr": "sum by (envoy_cluster_name, envoy_response_code_class) (rate(envoy_cluster_upstream_rq_xx{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval]))",
+          "legendFormat": "{{envoy_cluster_name}} {{envoy_response_code_class}}xx"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Request duration p95 by model",
+      "description": "Time to the last byte of the response.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_request_model) (rate(gen_ai_server_request_duration_seconds_bucket{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval])))",
+          "legendFormat": "{{gen_ai_request_model}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Time to first token p95 by model",
+      "description": "Streaming responses only.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_request_model) (rate(gen_ai_server_time_to_first_token_seconds_bucket{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\"}[$__rate_interval])))",
+          "legendFormat": "{{gen_ai_request_model}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Errors by type",
+      "description": "AI Gateway requests that end with an error, by error.type.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (error_type) (rate(gen_ai_server_request_duration_seconds_count{gateway_envoyproxy_io_owning_gateway_name=\"sr-gateway\",error_type!=\"\"}[$__rate_interval]))",
+          "legendFormat": "{{error_type}}"
         }
       ]
     }

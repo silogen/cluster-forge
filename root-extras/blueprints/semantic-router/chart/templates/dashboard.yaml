@@ -1,5 +1,6 @@
 {{- if .Values.monitoring.dashboard.enabled }}
-# The cluster Grafana sidecar loads ConfigMaps with this label.
+# A Grafana sidecar that watches the grafana_dashboard label loads this
+# ConfigMap.
 apiVersion: v1
 kind: ConfigMap
 metadata:

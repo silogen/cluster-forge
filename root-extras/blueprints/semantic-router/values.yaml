@@ -1,10 +1,9 @@
 # Defaults for both charts: the upstream router chart and the gateway chart in
-# chart/. ArgoCD reads this file from the cluster-forge repo. To change a value,
-# put it in extra-apps/semantic-router/values.yaml in the cluster-values repo.
+# chart/. Put changes in a values file that follows this one: on a bare cluster
+# your own file, on the EAI stack extra-apps/semantic-router/values.yaml in the
+# cluster-values repo (see docs/enterprise_ai_stack.md).
 # Helm merges maps and replaces lists, so an override of config.providers.models
 # or config.recipes must be complete.
-# The extraApps entry sets the hostnames and the admin e-mail from the cluster
-# domain.
 
 persistence:
   # Empty string omits the field. The cluster default StorageClass applies.
@@ -20,12 +19,6 @@ image:
 # router and send every request to the catch-all.
 gateway:
   mode: extproc
-
-# The cluster collectors scrape pods that carry these annotations.
-podAnnotations:
-  prometheus.io/scrape: "true"
-  prometheus.io/port: "9190"
-  prometheus.io/path: /metrics
 
 # Bind the management API on all interfaces so the dashboard pod can reach port 8080.
 # No Gateway route publishes this port.
@@ -76,6 +69,12 @@ dashboard:
           name: semantic-router-dashboard-admin
           key: password
           optional: true
+  # TARGET_PROMETHEUS_URL from monitoring.prometheusUrl. The dashboard reads it
+  # at start.
+  envFrom:
+    - configMapRef:
+        name: semantic-router-dashboard-env
+        optional: true
 
   httpRoute:
     enabled: true
@@ -238,12 +237,13 @@ bootstrap:
     # Set from the cluster domain by extraApps.yaml.
     email: admin@example.com
   # Placeholder so the gateway objects resolve. Replace it with the real key:
-  # see the README.
+  # see docs/enterprise_ai_stack.md.
   upstreamKey:
     secretName: semantic-router-upstream-key
 
 # QuotaPolicy: a token budget (total_tokens) per client key and model. It needs
-# the envoy-ai-gateway-ratelimit Application, which extraApps.yaml adds.
+# the rate-limit service: install/ratelimit.yaml, or the
+# envoy-ai-gateway-ratelimit Application that extraApps.yaml adds.
 # Requires routing.mode aigw.
 quota:
   enabled: true
@@ -256,10 +256,30 @@ quota:
   limits:
     gpt-5.6-terra: 50000
 
-# A Grafana dashboard ConfigMap for the cluster Grafana sidecar.
 monitoring:
+  # Grafana dashboard ConfigMap with label grafana_dashboard, for a Grafana
+  # sidecar.
   dashboard:
     enabled: true
+  # Prometheus query URL for the Monitoring pages of the vLLM-SR dashboard. The
+  # pages query job="semantic-router". Empty leaves the pages without data.
+  prometheusUrl: ""
+  # OpenTelemetryCollector that scrapes the router as job semantic-router and
+  # the sr-gateway proxy pods as job sr-gateway, and sends the metrics to
+  # otlpEndpoint. Needs the OpenTelemetry Operator. values_eai.yaml enables it.
+  collector:
+    enabled: false
+    image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.113.0
+    # OTLP gRPC <host>:<port>, plain text.
+    otlpEndpoint: ""
+    scrapeInterval: 15s
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
 
 # Schema v0.5. Decisions live under recipes.
 # Easy prompts use the in-cluster small model. Hard prompts use the large model

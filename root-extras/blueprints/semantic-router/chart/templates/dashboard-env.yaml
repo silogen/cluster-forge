@@ -1,0 +1,10 @@
+{{- with .Values.monitoring.prometheusUrl }}
+# Read by the vLLM-SR dashboard through dashboard.envFrom, at start only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: semantic-router-dashboard-env
+  namespace: semantic-router
+data:
+  TARGET_PROMETHEUS_URL: {{ . | quote }}
+{{- end }}

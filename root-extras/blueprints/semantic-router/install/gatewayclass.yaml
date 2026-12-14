@@ -1,0 +1,8 @@
+# GatewayClass for sr-gateway and for a Gateway you create. The name is the
+# default of routing.gatewayClassName.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy-gateway
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
