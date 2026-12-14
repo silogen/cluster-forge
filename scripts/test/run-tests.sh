@@ -53,6 +53,12 @@ if grep -E '^[[:space:]]+caBundle:' "${rendered}" >/dev/null; then
 fi
 pass "envoy-ai-gateway cert-manager webhook path renders Certificate, Issuer, and inject-ca-from"
 
+gateway_ips="$(helm template test sources/envoy-gateway-config \
+  --set-json 'appsGateway.externalIP="10.0.0.5, 203.0.113.10"')"
+grep -q -- '- "10.0.0.5"' <<<"${gateway_ips}" || fail "envoy-gateway-config externalIPs missing the first address"
+grep -q -- '- "203.0.113.10"' <<<"${gateway_ips}" || fail "envoy-gateway-config externalIPs missing the second address"
+pass "envoy-gateway-config renders each address of a comma-separated externalIP"
+
 token-factory/tests/api-key-test.sh >/dev/null || fail "token-factory/tests/api-key-test.sh"
 pass "token-factory scripts/api-key.sh with a stub kubectl"
 

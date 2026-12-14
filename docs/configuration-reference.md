@@ -48,6 +48,7 @@ from the cluster-values overlay, under
 |-------|---------|---------|
 | `serviceAnnotations` | `{}` | Annotations Envoy Gateway copies onto the apps gateway Service. |
 | `loadBalancerIP` | `""` | Fixed load balancer IP. Envoy Gateway writes `spec.loadBalancerIP`. |
+| `externalIP` | `""` | Node address, or a comma-separated list of addresses, that Envoy Gateway writes into `spec.externalIPs`. |
 
 An empty value leaves the Service field unset. `externalIP` still writes the
 `externalIPs` patch for a cluster that has no load balancer. The two settings

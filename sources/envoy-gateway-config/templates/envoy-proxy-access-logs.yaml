@@ -30,7 +30,9 @@ spec:
           value:
             spec:
               externalIPs:
-                - {{ .Values.appsGateway.externalIP | quote }}
+                {{- range splitList "," .Values.appsGateway.externalIP }}
+                - {{ trim . | quote }}
+                {{- end }}
         {{- end }}
       envoyDeployment:
         pod:

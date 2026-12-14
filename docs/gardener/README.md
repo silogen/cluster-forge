@@ -2388,7 +2388,8 @@ Let's Encrypt validates with DNS-01, so it does not connect to the address.
 The profile still installs `selfsigned-tls`, because the package list is
 inside the token-factory binary. Replace the certificate after the installation. The
 Gateway reads the Secret `cluster-tls` in `envoy-gateway-system`, and
-cert-manager owns that Secret, so remove the `Certificate` first:
+cert-manager owns that Secret. Remove the `Certificate` first, and remove the
+cert-manager annotation from the Secret after the replacement:
 
 ```bash
 kubectl delete certificate selfsigned-cert -n envoy-gateway-system
@@ -2396,6 +2397,9 @@ kubectl delete certificate selfsigned-cert -n envoy-gateway-system
 kubectl create secret tls cluster-tls -n envoy-gateway-system \
   --cert=fullchain.pem --key=privkey.pem \
   --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl annotate secret cluster-tls -n envoy-gateway-system \
+  cert-manager.io/certificate-name-
 
 kubectl rollout restart deployment -n envoy-gateway-system \
   -l app.kubernetes.io/name=envoy
@@ -2411,8 +2415,10 @@ curl -s -o /dev/null -w '%{http_code} verify=%{ssl_verify_result}\n' \
 
 `verify=0` means the browser trusts it too.
 
-A later `install` of the same profile makes the `Certificate` again and takes
-the Secret back. Do these three commands again after each install.
+`kubectl apply` does not remove an annotation that it did not set. Without the
+`annotate` command, the Secret keeps `cert-manager.io/certificate-name`, and a
+later `install` makes the `Certificate` again and takes the Secret back. With
+the annotation removed, `install` keeps the Secret.
 
 ---
 

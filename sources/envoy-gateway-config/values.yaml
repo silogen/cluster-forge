@@ -11,6 +11,8 @@ appsGateway:
   # Node address that a ClusterIP Service also answers on. Use it on a cluster
   # without a load balancer: the Envoy Service keeps type ClusterIP and takes
   # the node address in externalIPs. Empty leaves the Service unchanged.
+  # Give a comma-separated list for more than one address, for example the
+  # private and the public address of a cloud VM behind NAT.
   externalIP: ""
   # Annotations that Envoy Gateway copies onto the apps gateway Service.
   # A cloud load balancer controller reads these. Empty adds no annotations.
