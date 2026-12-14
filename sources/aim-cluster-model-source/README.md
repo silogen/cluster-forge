@@ -6,13 +6,18 @@ SPDX-License-Identifier: MIT
 
 # aim-cluster-model-source
 
-Helm chart that installs `AIMClusterModelSource` resources. Two mutually
-exclusive branches, selected by `hardwareFamilies`:
+Helm chart that installs `AIMClusterModelSource` resources, selected by
+`hardwareFamilies`:
 
-| `hardwareFamilies` | Template | What is installed |
+| `hardwareFamilies` | Templates | What is installed |
 |---|---|---|
-| Empty (`[]`, chart default) | `templates/unfiltered.yaml` | Instinct model sources **0.11.1, 0.12.0, 0.13.0, 2026.11.0, 2026.22.0, 2026.26.0, mi350p** plus mixed bases (`aim-base`, `aim-epyc-base`, `aim-radeon-base`). Does **not** install `amd-aim-instinct-2026.9.0`. |
-| Non-empty list | `templates/profiles.yaml` | Only the listed families (see table below). |
+| Empty (`[]`, chart default) | `templates/unfiltered.yaml`, `templates/instinct.yaml` | All Instinct model sources plus mixed bases (`aim-base`, `aim-epyc-base`, `aim-radeon-base`) |
+| Non-empty list | `templates/profiles.yaml`, plus `templates/instinct.yaml` if the list has `instinct` | Only the listed families (see table below) |
+
+`templates/instinct.yaml` holds the Instinct model sources for both cases.
+`unfiltered.yaml` and `profiles.yaml` hold the `aim-base-models` base catalogs
+and the other families. Keep base catalogs in plain YAML inside their family
+block, because `docs/airgap/hauler.sh` reads them without Helm.
 
 cluster-bloom injects a YAML list at install from `AIM_HARDWARE_FAMILY`. That
 setting has no default and is injected only when set, so an install that leaves
@@ -32,7 +37,7 @@ hardwareFamilies:
 
 | Family | Model sources | Base images | Notes |
 |---|---|---|---|
-| `instinct` | `amd-aim-instinct-0.11.1`, `0.12.0`, `0.13.0`, `2026.9.0`, `2026.11.0`, `2026.22.0`, `2026.26.0`, `mi350p` | `aim-base` 0.11–0.13.1, 2026.9.0, 2026.9.1, 2026.15, 2026.16, 2026.22, 2026.26.0 | `amd-aim-instinct-2026.9.0` is in the Instinct profile only |
+| `instinct` | `amd-aim-instinct-0.11.1`, `0.12.0`, `0.13.0`, `2026.9.0`, `2026.11.0`, `2026.22.0`, `2026.26.0`, `mi350p` | `aim-base` 0.11–0.13.1, 2026.9.0, 2026.9.1, 2026.15, 2026.16, 2026.22, 2026.26.0 | |
 | `epyc` | `amd-aim-epyc-0.11.0`, `amd-aim-epyc-0.13.0` | `aim-epyc-base` 0.11, 0.13 | |
 | `radeon` | `amd-aim-radeon-0.12.0`, `amd-aim-radeon-2026.11.0` | `aim-radeon-base` 0.12 | 0.12.0 uses preview tags |
 | `cpu` | — | — | Placeholder only; no `AIMClusterModelSource` is rendered |
