@@ -477,13 +477,15 @@ This chart is fetched from the EAI OCI registry rather than the local
 `sources/` tree.
 
 ```bash
-hauler store add chart aim-engine-crds-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.5 --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart aim-engine-crds-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.8 --add-images --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.29 AIM Engine
 
 ```bash
-hauler store add chart aim-engine-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.5 --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart aim-engine-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.8 --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/amdenterpriseai/aim-epyc-base:0.13 --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/amdenterpriseai/aim-artifact-downloader:v0.2.8 --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.30 AI Workbench CNPG infrastructure
@@ -491,7 +493,7 @@ hauler store add chart aim-engine-chart --repo oci://registry-1.docker.io/amdent
 Needed when `PLUGGABLE_DB=false`.
 
 ```bash
-hauler store add chart aiwb-cnpg-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.0.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart aiwb-cnpg-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.2.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.31 Keycloak
@@ -539,16 +541,16 @@ Chart values use the short Docker Hub name `amdenterpriseai/…`. Pack those
 tags so rewrite can send them to `127.0.0.1:5000/amdenterpriseai/…`.
 
 ```bash
-hauler store add chart aiwb-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.0.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
-hauler store add image docker.io/amdenterpriseai/aiwb-api:2.0.0 --platform linux/amd64 --store "$EAI_STORE"
-hauler store add image docker.io/amdenterpriseai/aiwb-ui:2.0.0 --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart aiwb-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.2.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/amdenterpriseai/aiwb-api:2.2.0 --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/amdenterpriseai/aiwb-ui:2.2.0 --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.36 AI Gateway Discovery
 
 ```bash
-hauler store add chart ai-gateway-discovery-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.1.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
-hauler store add image docker.io/amdenterpriseai/ai-gateway-discovery:2.1.0 --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart ai-gateway-discovery-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.2.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/amdenterpriseai/ai-gateway-discovery:2.2.0 --platform linux/amd64 --store "$EAI_STORE"
 # The controller creates the endpoint picker from an env var, not an image:
 # field, so --add-images does not find this image.
 hauler store add image ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0 --platform linux/amd64 --store "$EAI_STORE"
@@ -1340,13 +1342,13 @@ kubectl apply -n "$CF_AMD_GPU_NS" --server-side --force-conflicts -f "$HAUL_ROOT
 
 ```bash
 kubectl create namespace aim-system --dry-run=client -o yaml | kubectl apply -f -
-helm template aim-engine-crds oci://127.0.0.1:5000/hauler/aim-engine-crds-chart --version 0.2.5 --plain-http --include-crds --no-hooks --namespace aim-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n aim-system --server-side --force-conflicts -f -
+helm template aim-engine-crds oci://127.0.0.1:5000/hauler/aim-engine-crds-chart --version 0.2.8 --plain-http --include-crds --no-hooks --namespace aim-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n aim-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.29 AIM Engine
 
 ```bash
-helm template aim-engine oci://127.0.0.1:5000/hauler/aim-engine-chart --version 0.2.5 --plain-http --include-crds --no-hooks --namespace aim-system --set clusterRuntimeConfig.enable=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n aim-system --server-side --force-conflicts -f -
+helm template aim-engine oci://127.0.0.1:5000/hauler/aim-engine-chart --version 0.2.8 --plain-http --include-crds --no-hooks --namespace aim-system --set clusterRuntimeConfig.enable=false --set-string acceleratorDetector.cpu.image.tag=0.13 --set "manager.artifactDownloaderImage=127.0.0.1:5000/amdenterpriseai/aim-artifact-downloader:v0.2.8" | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n aim-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.29b AI Workbench base objects
@@ -1399,7 +1401,7 @@ sed -E 's#^([[:space:]]*image:[[:space:]]*)([a-z0-9][a-z0-9._-]*:[A-Za-z0-9._-]+
 
 ```bash
 kubectl create namespace aiwb --dry-run=client -o yaml | kubectl apply -f -
-helm template aiwb-infra-cnpg oci://127.0.0.1:5000/hauler/aiwb-cnpg-chart --version 2.0.0 --plain-http --include-crds --no-hooks --namespace aiwb --set instances=1 --set username=aiwb_user --set storage.storageClass=default --set walStorage.storageClass=default | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n aiwb --server-side --force-conflicts -f -
+helm template aiwb-infra-cnpg oci://127.0.0.1:5000/hauler/aiwb-cnpg-chart --version 2.2.0 --plain-http --include-crds --no-hooks --namespace aiwb --set instances=1 --set username=aiwb_user --set storage.storageClass=default --set walStorage.storageClass=default | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n aiwb --server-side --force-conflicts -f -
 ```
 
 #### 4.4.31 Keycloak with its own CNPG database (`PLUGGABLE_DB=false`)
@@ -1466,14 +1468,14 @@ envsubst < "$HAUL_ROOT/extracted/objects-minio-external-redirect.yaml" | kubectl
 #### 4.4.35 AI Workbench
 
 ```bash
-helm template aiwb oci://127.0.0.1:5000/hauler/aiwb-chart --version 2.0.0 --plain-http --include-crds --no-hooks --namespace aiwb --set standAloneMode=true --set appDomain=my-hauler-domain.example.com --set backend.clusterHost=https://aiwbui.my-hauler-domain.example.com --set frontend.env.NEXTAUTH_URL=https://aiwbui.my-hauler-domain.example.com --set keycloak.url=https://kc.my-hauler-domain.example.com --set frontend.env.KEYCLOAK_ISSUER=https://kc.my-hauler-domain.example.com/realms/airm --set postgresql.username=aiwb_user --set kgateway.namespace=envoy-gateway-system --set kgateway.gatewayName=ai-gateway --set aim.routing.enabled=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n aiwb --server-side --force-conflicts -f -
+helm template aiwb oci://127.0.0.1:5000/hauler/aiwb-chart --version 2.2.0 --plain-http --include-crds --no-hooks --namespace aiwb --set standAloneMode=true --set appDomain=my-hauler-domain.example.com --set backend.clusterHost=https://aiwbui.my-hauler-domain.example.com --set frontend.env.NEXTAUTH_URL=https://aiwbui.my-hauler-domain.example.com --set keycloak.url=https://kc.my-hauler-domain.example.com --set frontend.env.KEYCLOAK_ISSUER=https://kc.my-hauler-domain.example.com/realms/airm --set postgresql.username=aiwb_user --set kgateway.namespace=envoy-gateway-system --set kgateway.gatewayName=ai-gateway --set aim.routing.enabled=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n aiwb --server-side --force-conflicts -f -
 ```
 
 #### 4.4.36 AI Gateway Discovery
 
 ```bash
 kubectl create namespace ai-gateway-system --dry-run=client -o yaml | kubectl apply -f -
-helm template ai-gateway-discovery oci://127.0.0.1:5000/hauler/ai-gateway-discovery-chart --version 2.1.0 --plain-http --include-crds --no-hooks --namespace ai-gateway-system --set controller.gateway.routeHostname=ai.my-hauler-domain.example.com --set controller.gateway.name=ai-gateway --set controller.bodyAuthMaxRequestBytes=4194304 | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n ai-gateway-system --server-side --force-conflicts -f -
+helm template ai-gateway-discovery oci://127.0.0.1:5000/hauler/ai-gateway-discovery-chart --version 2.2.0 --plain-http --include-crds --no-hooks --namespace ai-gateway-system --set controller.gateway.routeHostname=ai.my-hauler-domain.example.com --set controller.gateway.name=ai-gateway --set controller.bodyAuthMaxRequestBytes=4194304 | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g' | kubectl apply -n ai-gateway-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.37 RabbitMQ Cluster Operator
