@@ -77,9 +77,14 @@ data:
     wait_for_condition "Gitea deployment to be ready" \
       "kubectl rollout status deploy/gitea -n cf-gitea --timeout=60s >/dev/null 2>&1"
 
-    # Wait for Keycloak OIDC endpoint to be accessible
+    check_oidc_discovery() {
+      kubectl -n cf-gitea exec deploy/gitea -c gitea -- \
+        curl -fsS --max-time 10 -o /dev/null \
+        "${KC_URL}/realms/${KC_REALM}/.well-known/openid-configuration"
+    }
+
     wait_for_condition "Keycloak OIDC discovery endpoint" \
-      "kubectl -n keycloak exec deploy/keycloak -- curl -s -f ${KC_URL}/realms/${KC_REALM}/.well-known/openid-configuration >/dev/null 2>&1"
+      check_oidc_discovery
 
     log "All dependencies ready. Configuring OAuth..."
 
