@@ -1,6 +1,6 @@
 dependencies:
 - name: aim-engine-crds-chart
   repository: oci://registry-1.docker.io/amdenterpriseai
-  version: 0.2.7
-digest: sha256:4a5b439f1acd4538a1b0090e252f2f8988a80a879653a905b6e4417db9ab242b
-generated: "2026-10-14T15:05:40.343830618+03:00"
+  version: 0.2.8
+digest: sha256:0c09057d55fcf5683522da2c1d4b2d05cbf45c78e447a09c0f44f3e1cf68dc75
+generated: "2026-12-21T13:11:46.145462626+02:00"

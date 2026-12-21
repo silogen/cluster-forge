@@ -1,6 +1,6 @@
 dependencies:
 - name: aiwb-chart
   repository: oci://registry-1.docker.io/amdenterpriseai
-  version: 2.1.2
-digest: sha256:bc1d431eacc8d91a9bcc1f4b3f739ae43a81cfe059f85b0e8d51166f29a3a603
-generated: "2026-12-01T21:19:53.871054371+02:00"
+  version: 2.2.0
+digest: sha256:4e728f890dbc610ba575d1c0654143e5d343e0b659f6bd68e2a59631bd06b4ec
+generated: "2026-12-21T13:11:42.779715976+02:00"
