@@ -37,9 +37,9 @@ hardwareFamilies:
 
 | Family | Model sources | Base images | Notes |
 |---|---|---|---|
-| `instinct` | `amd-aim-instinct-0.11.1`, `0.12.0`, `0.13.0`, `2026.9.0`, `2026.11.0`, `2026.22.0`, `2026.26.0`, `mi350p` | `aim-base` 0.11–0.13.1, 2026.9.0, 2026.9.1, 2026.15, 2026.16, 2026.22, 2026.26.0 | |
-| `epyc` | `amd-aim-epyc-0.11.0`, `amd-aim-epyc-0.13.0` | `aim-epyc-base` 0.11, 0.13 | |
-| `radeon` | `amd-aim-radeon-0.12.0`, `amd-aim-radeon-2026.11.0` | `aim-radeon-base` 0.12 | 0.12.0 uses preview tags |
+| `instinct` | `amd-aim-instinct-` releases 0.11.1 through 2026.42.0, MI350P, Wan 2.2 and Whisper Large v3 | `aim-base` 0.11–0.13.1, 2026.9.0, 2026.9.1, 2026.15, 2026.16, 2026.22, 2026.26.0 | |
+| `epyc` | `amd-aim-epyc-` releases 0.11.0, 0.13.0, 0.13.0-additions and 2026.7.0 | `aim-epyc-base` 0.11, 0.13, 2026.7.0 | 2026.7.0 models use preview tags |
+| `radeon` | `amd-aim-radeon-` releases 0.12.0, 2026.11.0 and 2026.14.0 | `aim-radeon-base` 0.12, 2026.11.0 and `aim-radeon-vllm-omni-base` 2026.32.0 | 0.12.0 uses preview tags |
 | `cpu` | — | — | Placeholder only; no `AIMClusterModelSource` is rendered |
 
 `instinct` and `radeon` are GPU families; `cpu` and `epyc` are CPU inference

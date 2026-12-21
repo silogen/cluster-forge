@@ -95,13 +95,12 @@ spec:
   registry: docker.io
   syncInterval: 1h
 ---
-apiVersion: aim.eai.amd.com/v1alpha1
+apiVersion: aim.eai.amd.com/v1alpha2
 kind: AIMClusterModelSource
 metadata:
   name: amd-aim-instinct-2026.22.0
 spec:
   filters:
-    # - image: amdenterpriseai/aim-base:2026.22
     - image: amdenterpriseai/aim-qwen-qwen3-8-27b:2026.22.1
     - image: amdenterpriseai/aim-google-gemma-4-12b-it:2026.22.0
     - image: amdenterpriseai/aim-google-gemma-4-26b-a4b-it:2026.22.1
@@ -111,16 +110,48 @@ spec:
   registry: docker.io
   syncInterval: 1h
 ---
-apiVersion: aim.eai.amd.com/v1alpha1
+apiVersion: aim.eai.amd.com/v1alpha2
 kind: AIMClusterModelSource
 metadata:
   name: amd-aim-instinct-2026.26.0
 spec:
   filters:
-    # vLLM 0.34.0, built on aim-base:2026.26
-    # - image: amdenterpriseai/aim-base:2026.26.0
     - image: amdenterpriseai/aim-moonshotai-kimi-k3:2026.26.0
     - image: amdenterpriseai/aim-openai-gpt-oss-120b:2026.26.0
+    - image: amdenterpriseai/aim-openai-gpt-oss-20b:2026.26.0
+  maxModels: 100
+  registry: docker.io
+  syncInterval: 1h
+---
+apiVersion: aim.eai.amd.com/v1alpha1
+kind: AIMClusterModelSource
+metadata:
+  name: amd-aim-instinct-2026.42.0
+spec:
+  filters:
+    - image: amdenterpriseai/aim-deepseek-ai-deepseek-v4-1-flash-1214:2026.42.0
+  maxModels: 100
+  registry: docker.io
+  syncInterval: 1h
+---
+apiVersion: aim.eai.amd.com/v1alpha2
+kind: AIMClusterModelSource
+metadata:
+  name: amd-aim-instinct-wan2-2-t2v-a14b-diffusers
+spec:
+  filters:
+    - image: amdenterpriseai/aim-instinct-model-wan-ai-wan2-2-t2v-a14b-diffusers:2026.42.0
+  maxModels: 100
+  registry: docker.io
+  syncInterval: 1h
+---
+apiVersion: aim.eai.amd.com/v1alpha2
+kind: AIMClusterModelSource
+metadata:
+  name: aim-instinct-whisper-large-v3
+spec:
+  filters:
+    - image: amdenterpriseai/aim-instinct-target-whisper-large-v3-model-openai-whisper-large-v3:2026.43.0
   maxModels: 100
   registry: docker.io
   syncInterval: 1h
@@ -131,18 +162,10 @@ metadata:
   name: amd-aim-instinct-mi350p
 spec:
   filters:
-    # Base images
-    - image: amdenterpriseai/aim-base:2026.22
-    - image: amdenterpriseai/aim-base:2026.16
-    - image: amdenterpriseai/aim-base:2026.15
-    - image: amdenterpriseai/aim-base:2026.11
-    # Model AIMs
     # openai/gpt-oss-120b (EAI-8992)
     - image: amdenterpriseai/aim-openai-gpt-oss-120b:2026.11.0-rc1
     # google/gemma-4-26B-A4B-it (EAI-8956)
     - image: amdenterpriseai/aim-google-gemma-4-26b-a4b-it:2026.22.1
-    # moonshotai/Kimi-K3 (EAI-8935)
-    - image: amdenterpriseai/aim-moonshotai-kimi-k3:2026.11.0-rc1
     # google/gemma-4-12B-it (EAI-8957)
     - image: amdenterpriseai/aim-google-gemma-4-12b-it:2026.22.0
     # Qwen/Qwen3.8-27B (EAI-8955)
