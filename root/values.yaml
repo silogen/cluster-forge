@@ -85,6 +85,22 @@ apps:
         value: "{{ .Values.global.domain }}"
       - name: airm-api.kgateway.namespace
         value: envoy-gateway-system
+      # The agent binds these ServiceAccounts in each project namespace. The namespaces come
+      # from the apps that own the ServiceAccounts, so the grants never drift from them.
+      # Helm replaces a list, so the override names every grant. index (not dot access)
+      # because the app key contains dashes.
+      - name: airm-agent.airm.agent.projectGrants[0].serviceAccount
+        value: aiwb
+      - name: airm-agent.airm.agent.projectGrants[0].namespace
+        value: '{{ .Values.apps.aiwb.namespace }}'
+      - name: airm-agent.airm.agent.projectGrants[0].clusterRole
+        value: aiwb-project
+      - name: airm-agent.airm.agent.projectGrants[1].serviceAccount
+        value: ai-gateway-discovery-sa
+      - name: airm-agent.airm.agent.projectGrants[1].namespace
+        value: '{{ index .Values.apps "ai-gateway-discovery" "namespace" }}'
+      - name: airm-agent.airm.agent.projectGrants[1].clusterRole
+        value: ai-gateway-discovery-project
     ignoreDifferences:
       - group: kyverno.io
         jqPathExpressions:
