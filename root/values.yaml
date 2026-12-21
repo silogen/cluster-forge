@@ -616,9 +616,7 @@ apps:
         envoyGateway:
           extensionApis:
             enableBackend: true
-            # Lua EnvoyExtensionPolicies are off by default. The backend-sanitize
-            # policy (envoy-gateway-config) and the semantic-router extras
-            # blueprint use them.
+            # The backend-sanitize policy uses Lua.
             enableLua: true
           extensionManager:
             # Tolerate the AI extension erroring on the tls-passthrough gateway's L4
@@ -661,8 +659,9 @@ apps:
                   - Cluster
                   - Route
             service:
-              host: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
-              port: 1063
+              fqdn:
+                hostname: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
+                port: 1063
   envoy-gateway-config:
     helmParameters:
       - name: domain
@@ -695,15 +694,17 @@ apps:
     namespace: envoy-ai-gateway-system
     path: envoy-ai-gateway/v1.3.0
     syncWave: -5
+    # Let the chart generate the file ID seed once. Argo CD keeps the live seed on sync.
+    ignoreDifferences:
+      - kind: Secret
+        name: ai-gateway-controller-file-id-encryption
+        jsonPointers:
+          - /data/seed
     valuesObject:
       controller:
-        # ArgoCD renders with helm template, so the chart cannot read back a
-        # seed it generated and would mint a new one on every sync.
         mcp:
           sessionEncryption:
             seed: "cluster-forge-default-seed-override-in-production"
-        fileIDEncryption:
-          seed: "cluster-forge-default-file-id-seed-override-in-production"
         mutatingWebhook:
           # Issue the webhook serving cert via cert-manager instead of the chart's
           # built-in Helm genCA path, which upstream's own values.yaml calls "not

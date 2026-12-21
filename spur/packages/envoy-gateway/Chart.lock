@@ -1,6 +1,6 @@
 dependencies:
 - name: gateway-helm
-  repository: file://../../../sources/envoy-gateway/v1.8.1
-  version: v1.8.1
-digest: sha256:9359b89f3808573561e5eb06718d084dd3e57a278d17a1c36fda384c73b7da51
-generated: "2026-09-10T19:29:44.902445796+03:00"
+  repository: file://../../../sources/envoy-gateway/v1.10.0
+  version: v1.10.0
+digest: sha256:beb90e2d990fe3f7ea57bde245435f1b02d0843d18c380c8badd39310af755a9
+generated: "2026-12-21T13:11:48.479594744+02:00"
