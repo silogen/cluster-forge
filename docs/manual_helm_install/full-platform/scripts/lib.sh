@@ -11,6 +11,7 @@ fi
 
 DEPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SECRETS_FILE="${SECRETS_FILE:-${DEPS_DIR}/.secrets.env}"
+MKE_LAB="${MKE_LAB:-false}"
 CHART_VERSION="${CHART_VERSION:-2.0.3}"
 # shellcheck disable=SC2034  # each script that sources lib.sh reads OCI
 OCI="oci://registry-1.docker.io/amdenterpriseai"

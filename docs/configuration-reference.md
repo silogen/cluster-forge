@@ -167,6 +167,7 @@ before you run a script.
 | `SECRETS_FILE` | `scripts/.secrets.env` | Path of the generated password file. |
 | `CLUSTER_FORGE_DIR` | `scripts/.cluster-forge` | Path to a Cluster Forge checkout. Set it to this repository, and the scripts clone nothing. |
 | `CLUSTER_FORGE_REF` | `main` | The git reference to clone when `CLUSTER_FORGE_DIR` is not set. |
+| `MKE_LAB` | `false` | Set to `true` for a manual lab installation on an existing MKE cluster. It reuses the MKE GatewayClass and the existing AMD device plugin. |
 | `CHART_VERSION` | `2.0.3` | Version of the AMD Enterprise AI OCI charts: AIRM, AIWB, PostgreSQL, RabbitMQ and External Secrets. |
 | `CLUSTER_NAME` | `demo-cluster` | The cluster name that the GPU metrics carry. |
 | `DRIVER_VERSION` | `7.0` | DeviceConfig driver train. Instinct default is `7.0`. Radeon uses `7.13`. This is not the host `amdgpu` package version. |
@@ -177,3 +178,10 @@ before you run a script.
 | `KUBECTL_TIMEOUT` | `180s` | Timeout for each delete in `uninstall.sh`. |
 | `AIM_HARDWARE_FAMILY` | empty | Families for the AIM catalog. A comma separates two families. Allowed: `cpu`, `epyc`, `instinct`, `radeon`. Empty installs the unfiltered catalog. `cpu` installs no model source. |
 | `AIM_CATALOG_TIMEOUT_SECONDS` | `900` | How long to wait for the first AIMClusterModel to become Ready. |
+
+With `MKE_LAB=true`, configure an HTTPS frontend for the application's
+NodePort and verify that the cluster advertises `amd.com/gpu` before
+installation. Use the AMD GPU Node Labeler if legacy template matching
+needs the AMD device ID and VRAM labels. The full-platform `uninstall.sh`
+deletes shared Gateway API resources. Use a release-scoped uninstall
+procedure on a cluster that must retain MKE.

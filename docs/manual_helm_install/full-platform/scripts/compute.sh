@@ -12,11 +12,13 @@ DRIVER_VERSION="${DRIVER_VERSION:-7.0}"
 KSERVE_ATTEMPTS="${KSERVE_ATTEMPTS:-3}"
 GPU_READY_TIMEOUT_SECONDS="${GPU_READY_TIMEOUT_SECONDS:-600}"
 
-helm repo add --force-update rocm https://rocm.github.io/gpu-operator
 helm repo add --force-update kuberay https://ray-project.github.io/kuberay-helm/
 helm repo add --force-update kedacore https://kedacore.github.io/charts
-helm repo update rocm kuberay kedacore
+helm repo update kuberay kedacore
 
+if [[ "${MKE_LAB}" != true ]]; then
+helm repo add --force-update rocm https://rocm.github.io/gpu-operator
+helm repo update rocm
 helm upgrade --install amd-gpu-operator rocm/gpu-operator-charts --version v1.5.1 \
   --namespace kube-amd-gpu --create-namespace \
   --set crds.defaultCR.install=false \
@@ -92,6 +94,8 @@ spec:
     feature.node.kubernetes.io/amd-gpu: "true"
 EOF
 
+fi
+
 require_allocatable_gpu() {
   local deadline=$((SECONDS + GPU_READY_TIMEOUT_SECONDS))
   local total
@@ -100,7 +104,7 @@ require_allocatable_gpu() {
       -o jsonpath='{range .items[*]}{.status.allocatable.amd\.com/gpu}{"\n"}{end}' \
       2>/dev/null | grep -c '^[1-9]' || true)"
     if [[ "${total}" -gt 0 ]]; then
-      echo "the DeviceConfig is ready: ${total} node(s) advertise amd.com/gpu"
+      echo "GPU scheduling is ready: ${total} node(s) advertise amd.com/gpu"
       return 0
     fi
     sleep 15

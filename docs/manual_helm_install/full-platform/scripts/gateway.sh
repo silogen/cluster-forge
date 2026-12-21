@@ -21,7 +21,14 @@ require_envoy_gateway_controller() {
     --namespace envoy-gateway-system --timeout=300s
 }
 
-require_envoy_gateway_controller
+gateway_class=envoy-gateway
+if [[ "${MKE_LAB}" == true ]]; then
+  gateway_class=mke-gateway-ingress
+  kubectl wait --for=condition=Accepted "gatewayclass/${gateway_class}" --timeout=120s
+  ensure_ns envoy-gateway-system
+else
+  require_envoy_gateway_controller
+fi
 
 cert="${TLS_CERT:-}"
 key="${TLS_KEY:-}"
@@ -41,21 +48,49 @@ kubectl create secret tls cluster-tls \
   --cert="${cert}" --key="${key}" \
   --dry-run=client --output yaml | kubectl apply --filename -
 
-kubectl apply --filename - <<EOF
+if [[ "${MKE_LAB}" == true ]]; then
+  kubectl apply --filename - <<'EOF'
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: enterprise-ai-nodeport
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort
+EOF
+  proxy_ref=$(cat <<'EOF'
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: enterprise-ai-nodeport
+EOF
+)
+else
+  proxy_ref=""
+  kubectl apply --filename - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
   name: envoy-gateway
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
----
+EOF
+fi
+
+kubectl apply --filename - <<EOF
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: https
   namespace: envoy-gateway-system
 spec:
-  gatewayClassName: envoy-gateway
+  gatewayClassName: ${gateway_class}
+${proxy_ref}
   listeners:
     - name: https
       hostname: "*.${DOMAIN}"
