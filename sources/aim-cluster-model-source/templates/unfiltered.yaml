@@ -16,12 +16,15 @@ spec:
   - amdenterpriseai/aim-base:0.13.1
   - amdenterpriseai/aim-epyc-base:0.11
   - amdenterpriseai/aim-epyc-base:0.13
+  - amdenterpriseai/aim-epyc-base:2026.7.0
   - amdenterpriseai/aim-radeon-base:0.12
+  - amdenterpriseai/aim-radeon-base:2026.11.0
   - amdenterpriseai/aim-base:2026.9.0
   - amdenterpriseai/aim-base:2026.9.1
   - amdenterpriseai/aim-base:2026.15
   - amdenterpriseai/aim-base:2026.16
   - amdenterpriseai/aim-base:2026.22
+  - amdenterpriseai/aim-base:2026.26.0
   maxModels: 20
   registry: docker.io
   syncInterval: 1h
