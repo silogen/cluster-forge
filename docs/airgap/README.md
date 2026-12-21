@@ -332,12 +332,12 @@ hauler store add image oci.external-secrets.io/external-secrets/external-secrets
 
 ### 3.11 Gateway API and Envoy Gateway CRDs
 
-The source bundle and OpenShift values use `v1.8.4`. Its CRD subchart
+The source bundle and OpenShift values use `v1.10.0`. Its CRD subchart
 carries both the Gateway API CRDs and generated Envoy Gateway CRDs, so
 add it once.
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.8.4/charts/crds --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.10.0/charts/crds --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.12 OpenBao
@@ -395,31 +395,32 @@ The sidecar is `otel/opentelemetry-collector-k8s:0.114.0`, not the
 ### 3.19 Inference Extension CRDs
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/inference-extension-crds/v1.5.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/inference-extension-crds/v1.6.2 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.20 Envoy AI Gateway CRDs
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway-crds/v1.0.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway-crds/v1.3.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.21 Envoy Gateway
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.8.4 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
-hauler store add image docker.io/envoyproxy/envoy:distroless-v1.38.4 --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.10.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/envoyproxy/envoy:distroless-v1.40.2 --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 `--add-images` hauls the **controller**. Data-plane pods are created later
-from `docker.io/envoyproxy/envoy:distroless-v1.38.4`. Pack that tag
+from `docker.io/envoyproxy/envoy:distroless-v1.40.2`. Pack that tag
 explicitly; 4.4.21 also `--set global.images.envoyProxy.image` and 4.4.23a
 patches EnvoyProxy CRs.
 
 ### 3.22 Envoy AI Gateway
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway/v1.0.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway/v1.3.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/envoyproxy/ai-gateway-extproc:v1.3.0 --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.23 Envoy Gateway configuration
@@ -1162,13 +1163,13 @@ envsubst < "$HAUL_ROOT/extracted/06-ai-gateway.yaml" \
 
 ```bash
 kubectl create namespace envoy-ai-gateway-system --dry-run=client -o yaml | kubectl apply -f -
-helm template inference-extension-crds oci://127.0.0.1:5000/hauler/inference-extension-crds --version v1.5.0 --plain-http --include-crds --no-hooks --namespace envoy-ai-gateway-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n envoy-ai-gateway-system --server-side --force-conflicts -f -
+helm template inference-extension-crds oci://127.0.0.1:5000/hauler/inference-extension-crds --version v1.6.2 --plain-http --include-crds --no-hooks --namespace envoy-ai-gateway-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n envoy-ai-gateway-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.20 Envoy AI Gateway CRDs
 
 ```bash
-helm template envoy-ai-gateway-crds oci://127.0.0.1:5000/hauler/ai-gateway-crds-helm --version v1.0.0 --plain-http --include-crds --no-hooks --namespace envoy-ai-gateway-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n envoy-ai-gateway-system --server-side --force-conflicts -f -
+helm template envoy-ai-gateway-crds oci://127.0.0.1:5000/hauler/ai-gateway-crds-helm --version v1.3.0 --plain-http --include-crds --no-hooks --namespace envoy-ai-gateway-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n envoy-ai-gateway-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.21a Envoy Gateway certgen
@@ -1195,7 +1196,7 @@ nothing is applied twice.
 
 ```bash
 helm template envoy-gateway oci://127.0.0.1:5000/hauler/gateway-helm \
-  --version v1.8.4 --plain-http --namespace envoy-gateway-system \
+  --version v1.10.0 --plain-http --namespace envoy-gateway-system \
 | sed -E '/^Pulled:/d;/^Digest:/d;s#(quay\.io/|docker\.io/|ghcr\.io/)#127.0.0.1:5000/#g' \
 | python3 -c '
 import re, sys
@@ -1228,7 +1229,7 @@ what the controller uses for data-plane pods; `helm template` of this
 chart does not emit those Deployments.
 
 ```bash
-helm template envoy-gateway oci://127.0.0.1:5000/hauler/gateway-helm --version v1.8.4 --plain-http --include-crds --no-hooks --namespace envoy-gateway-system --set global.images.envoyProxy.image=127.0.0.1:5000/envoyproxy/envoy:distroless-v1.38.4 | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | kubectl apply -n envoy-gateway-system --server-side --force-conflicts -f -
+helm template envoy-gateway oci://127.0.0.1:5000/hauler/gateway-helm --version v1.10.0 --plain-http --include-crds --no-hooks --namespace envoy-gateway-system --set config.envoyGateway.extensionApis.enableLua=true --set global.images.envoyProxy.image=127.0.0.1:5000/envoyproxy/envoy:distroless-v1.40.2 | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | kubectl apply -n envoy-gateway-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.22 Envoy AI Gateway
@@ -1236,7 +1237,7 @@ helm template envoy-gateway oci://127.0.0.1:5000/hauler/gateway-helm --version v
 Chart name is `ai-gateway-helm`.
 
 ```bash
-helm template envoy-ai-gateway oci://127.0.0.1:5000/hauler/ai-gateway-helm --version 1.0.0 --plain-http --include-crds --no-hooks --namespace envoy-ai-gateway-system --set controller.mutatingWebhook.certManager.enable=true --set controller.mcp.sessionEncryption.seed="$AI_GATEWAY_MCP_SEED" | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | kubectl apply -n envoy-ai-gateway-system --server-side --force-conflicts -f -
+helm template envoy-ai-gateway oci://127.0.0.1:5000/hauler/ai-gateway-helm --version v1.3.0 --plain-http --include-crds --no-hooks --namespace envoy-ai-gateway-system --set controller.mutatingWebhook.certManager.enable=true --set controller.mcp.sessionEncryption.seed="$AI_GATEWAY_MCP_SEED" | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | kubectl apply -n envoy-ai-gateway-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.23 Envoy Gateway configuration
@@ -1251,7 +1252,7 @@ EnvoyProxy CRs created by 4.4.23 can still keep `docker.io` unless they
 merge the helm default. Patch every EnvoyProxy in `envoy-gateway-system`:
 
 ```bash
-img=127.0.0.1:5000/envoyproxy/envoy:distroless-v1.38.4
+img=127.0.0.1:5000/envoyproxy/envoy:distroless-v1.40.2
 for name in $(kubectl -n envoy-gateway-system get envoyproxy -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'); do
   kubectl -n envoy-gateway-system patch envoyproxy "$name" --type merge \
     -p "{\"spec\":{\"provider\":{\"type\":\"Kubernetes\",\"kubernetes\":{\"envoyDeployment\":{\"container\":{\"image\":\"${img}\"}}}}}}"

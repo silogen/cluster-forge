@@ -519,8 +519,8 @@ pack_full_stack() {
   # Pods name oci.external-secrets.io, not docker.io; keep that host in the store.
   hauler store add image oci.external-secrets.io/external-secrets/external-secrets:v0.19.2 --platform linux/amd64 --store "$EAI_STORE"
 
-  # 3.11 Gateway API and Envoy Gateway CRDs (source bundle is v1.8.4)
-  hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.8.4/charts/crds --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  # 3.11 Gateway API and Envoy Gateway CRDs (source bundle is v1.10.0)
+  hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.10.0/charts/crds --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.12 OpenBao
   hauler store add chart haul/cluster-forge/sources/openbao/0.18.2 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
@@ -551,18 +551,19 @@ pack_full_stack() {
   hauler store add file haul/cluster-forge/docs/openshift/extra/06-ai-gateway.yaml --name 06-ai-gateway.yaml --store "$EAI_STORE"
 
   # 3.19 Inference Extension CRDs
-  hauler store add chart haul/cluster-forge/sources/inference-extension-crds/v1.5.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart haul/cluster-forge/sources/inference-extension-crds/v1.6.2 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.20 Envoy AI Gateway CRDs
-  hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway-crds/v1.0.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway-crds/v1.3.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.21 Envoy Gateway
-  hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.8.4 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart haul/cluster-forge/sources/envoy-gateway/v1.10.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
   # Data-plane pods are created by the controller, not by helm template --add-images.
-  hauler store add image docker.io/envoyproxy/envoy:distroless-v1.38.4 --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/envoyproxy/envoy:distroless-v1.40.2 --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.22 Envoy AI Gateway
-  hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway/v1.0.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart haul/cluster-forge/sources/envoy-ai-gateway/v1.3.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/envoyproxy/ai-gateway-extproc:v1.3.0 --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.23 Envoy Gateway configuration
   hauler store add chart haul/cluster-forge/sources/envoy-gateway-config --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"

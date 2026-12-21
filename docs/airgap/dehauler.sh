@@ -1011,7 +1011,7 @@ prepare_profile_tls() {
 # envoy-gateway-system to the hauled tag.
 patch_envoy_proxy_images() {
   local ns=envoy-gateway-system
-  local img="${1:-${LOCAL_REG}/envoyproxy/envoy:distroless-v1.38.4}"
+  local img="${1:-${LOCAL_REG}/envoyproxy/envoy:distroless-v1.40.2}"
   echo "==> 4.4.23a EnvoyProxy data-plane image ${img}"
   if [[ "$DRY_RUN" -eq 1 ]]; then
     return 0
@@ -1365,12 +1365,12 @@ fi
 
 # 4.4.19 Inference Extension CRDs
 if should_run 19; then
-  apply_chart 4.4.19 inference-extension-crds inference-extension-crds v1.5.0 envoy-ai-gateway-system
+  apply_chart 4.4.19 inference-extension-crds inference-extension-crds v1.6.2 envoy-ai-gateway-system
 fi
 
 # 4.4.20 Envoy AI Gateway CRDs
 if should_run 20; then
-  apply_chart 4.4.20 envoy-ai-gateway-crds ai-gateway-crds-helm v1.0.0 envoy-ai-gateway-system
+  apply_chart 4.4.20 envoy-ai-gateway-crds ai-gateway-crds-helm v1.3.0 envoy-ai-gateway-system
 fi
 
 # 4.4.21a Envoy Gateway certgen. The chart mints Secret envoy-gateway with a
@@ -1380,20 +1380,20 @@ fi
 # without --no-hooks, keep only the certgen objects, wait for the Job, then
 # install the rest of the chart as usual.
 if should_run 21; then
-  apply_envoy_certgen v1.8.4
+  apply_envoy_certgen v1.10.0
 fi
 
 # 4.4.21 Envoy Gateway
 # global.images.envoyProxy.image is what the controller uses for data-plane
 # pods; helm template of this chart does not emit those Deployments.
 if should_run 21; then
-  apply_chart 4.4.21 envoy-gateway gateway-helm v1.8.4 envoy-gateway-system \
-    --set "global.images.envoyProxy.image=${LOCAL_REG}/envoyproxy/envoy:distroless-v1.38.4"
+  apply_chart 4.4.21 envoy-gateway gateway-helm v1.10.0 envoy-gateway-system \
+    --set config.envoyGateway.extensionApis.enableLua=true --set "global.images.envoyProxy.image=${LOCAL_REG}/envoyproxy/envoy:distroless-v1.40.2"
 fi
 
 # 4.4.22 Envoy AI Gateway
 if should_run 22; then
-  apply_chart 4.4.22 envoy-ai-gateway ai-gateway-helm 1.0.0 envoy-ai-gateway-system --set controller.mutatingWebhook.certManager.enable=true --set "controller.mcp.sessionEncryption.seed=${AI_GATEWAY_MCP_SEED}"
+  apply_chart 4.4.22 envoy-ai-gateway ai-gateway-helm v1.3.0 envoy-ai-gateway-system --set controller.mutatingWebhook.certManager.enable=true --set "controller.mcp.sessionEncryption.seed=${AI_GATEWAY_MCP_SEED}"
 fi
 
 # 4.4.23 Envoy Gateway configuration
