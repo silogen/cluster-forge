@@ -1475,12 +1475,12 @@ fi
 
 # 4.4.28 AIM Engine CRDs
 if should_run 28; then
-  apply_chart 4.4.28 aim-engine-crds aim-engine-crds-chart 0.2.5 aim-system
+  apply_chart 4.4.28 aim-engine-crds aim-engine-crds-chart 0.2.8 aim-system
 fi
 
 # 4.4.29 AIM Engine
 if should_run 29; then
-  apply_chart 4.4.29 aim-engine aim-engine-chart 0.2.5 aim-system --set clusterRuntimeConfig.enable=false
+  apply_chart 4.4.29 aim-engine aim-engine-chart 0.2.8 aim-system --set clusterRuntimeConfig.enable=false --set-string acceleratorDetector.cpu.image.tag=0.13 --set "manager.artifactDownloaderImage=${LOCAL_REG}/amdenterpriseai/aim-artifact-downloader:v0.2.8"
 fi
 
 # 4.4.29b AI Workbench base objects: the namespaces AIWB, Keycloak and MinIO
@@ -1510,7 +1510,7 @@ fi
 
 # 4.4.30 AI Workbench CNPG infrastructure (PLUGGABLE_DB=false)
 if should_run 30 && [[ "$PLUGGABLE_DB" != true ]]; then
-  apply_chart 4.4.30 aiwb-infra-cnpg aiwb-cnpg-chart 2.0.0 aiwb --set instances=1 --set "username=${AIWB_DB_USER}" --set "storage.storageClass=${CF_STORAGE_CLASS}" --set "walStorage.storageClass=${CF_STORAGE_CLASS}"
+  apply_chart 4.4.30 aiwb-infra-cnpg aiwb-cnpg-chart 2.2.0 aiwb --set instances=1 --set "username=${AIWB_DB_USER}" --set "storage.storageClass=${CF_STORAGE_CLASS}" --set "walStorage.storageClass=${CF_STORAGE_CLASS}"
 fi
 
 # 4.4.31 Keycloak with its own CNPG database (PLUGGABLE_DB=false)
@@ -1579,12 +1579,12 @@ if should_run 35; then
   if [[ "$PLUGGABLE_DB" == true ]]; then
     aiwb_args+=(--set "postgresql.host=${POSTGRES_HOST}" --set "postgresql.port=${POSTGRES_PORT}" --set "postgresql.database=${AIWB_DB_NAME}" --set postgresql.userSecretName=aiwb-db-user)
   fi
-  apply_chart 4.4.35 aiwb aiwb-chart 2.0.0 aiwb "${aiwb_args[@]}"
+  apply_chart 4.4.35 aiwb aiwb-chart 2.2.0 aiwb "${aiwb_args[@]}"
 fi
 
 # 4.4.36 AI Gateway Discovery
 if should_run 36; then
-  apply_chart 4.4.36 ai-gateway-discovery ai-gateway-discovery-chart 2.1.0 ai-gateway-system --set "controller.gateway.routeHostname=ai.${DOMAIN}" --set controller.gateway.name=ai-gateway --set controller.bodyAuthMaxRequestBytes=4194304
+  apply_chart 4.4.36 ai-gateway-discovery ai-gateway-discovery-chart 2.2.0 ai-gateway-system --set "controller.gateway.routeHostname=ai.${DOMAIN}" --set controller.gateway.name=ai-gateway --set controller.bodyAuthMaxRequestBytes=4194304
 fi
 
 # 4.4.37 RabbitMQ Cluster Operator
