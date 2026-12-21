@@ -1,6 +1,6 @@
 dependencies:
 - name: crds
-  repository: file://../../../sources/envoy-gateway/v1.8.1/charts/crds
+  repository: file://../../../sources/envoy-gateway/v1.10.0/charts/crds
   version: 0.0.0
-digest: sha256:3ed248b9062e4dc650b86de3304d24d222d97007500da7b6b418a65e1bd67b3c
-generated: "2026-09-09T16:01:44.97467861+03:00"
+digest: sha256:1bf3eda8218a5b3cdc4509fe80173d0a4207cb5cdb6aa47d79309b349308908b
+generated: "2026-12-21T13:11:48.616706335+02:00"

@@ -6,4 +6,4 @@ version: 0.1.0
 dependencies:
   - name: crds
     version: 0.0.0
-    repository: file://../../../sources/envoy-gateway/v1.8.1/charts/crds
+    repository: file://../../../sources/envoy-gateway/v1.10.0/charts/crds

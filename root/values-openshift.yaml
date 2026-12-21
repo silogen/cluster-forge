@@ -373,7 +373,7 @@ apps:
     mode: core
     render: manifests
     root-inherited: false
-    path: envoy-gateway/v1.8.4/charts/crds/crds
+    path: envoy-gateway/v1.10.0/charts/crds/crds
     skipInstallWhenExists:
       resource: crd
       name: httproutes.gateway.networking.k8s.io
@@ -754,7 +754,7 @@ apps:
     name: Envoy Gateway CRDs
     mode: core
     render: manifests
-    path: envoy-gateway/v1.8.4/charts/crds/crds/generated
+    path: envoy-gateway/v1.10.0/charts/crds/crds/generated
     root-inherited: false
     verify:
       - resource: crd
@@ -803,9 +803,6 @@ apps:
     name: Envoy Gateway control plane
     mode: core
     root-inherited: true
-    # OpenShift Ingress Operator owns Gateway API CRDs and omits ListenerSet.
-    # EG v1.8.1 crash-loops watching that kind; v1.8.4 skips the absent CRD.
-    path: envoy-gateway/v1.8.4
     verify:
       - resource: secret
         name: envoy-gateway
