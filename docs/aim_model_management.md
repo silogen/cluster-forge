@@ -44,10 +44,8 @@ kubectl get application -n argocd aim-cluster-model-source -o go-template='{{ in
 ```
 
 ...also in Gitea **cluster-values** → `values.yaml` → `apps.aim-cluster-model-source.valuesObject.hardwareFamilies`.
-An empty list there selects `templates/unfiltered.yaml` (Instinct 0.11.1, 0.12.0,
-0.13.0 plus mixed bases, including `aim-base:2026.9.0`, `aim-base:2026.9.1` and `aim-base:2026.22.0`).
-The Instinct 2026.9.0 model source is only on the `profiles.yaml` / `instinct`
-path.
+An empty list there selects the unfiltered catalog: all Instinct model sources
+plus mixed `aim-base`, `aim-epyc-base` and `aim-radeon-base` base images.
 
 For private registries, set `spec.imagePullSecrets` on the source to a secret in
 `aim-system`. Do not commit credentials to Gitea.
