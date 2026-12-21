@@ -592,10 +592,12 @@ pack_full_stack() {
   hauler store add file haul/cluster-forge/docs/openshift/extra/08-amd-gpu-nodefeaturerule.yaml --name 08-amd-gpu-nodefeaturerule.yaml --store "$EAI_STORE"
 
   # 3.28 AIM Engine CRDs
-  hauler store add chart aim-engine-crds-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.5 --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart aim-engine-crds-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.8 --add-images --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.29 AIM Engine
-  hauler store add chart aim-engine-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.5 --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart aim-engine-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 0.2.8 --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/amdenterpriseai/aim-epyc-base:0.13 --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/amdenterpriseai/aim-artifact-downloader:v0.2.8 --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.29b AI Workbench base objects: namespaces, Keycloak and MinIO secrets, and
   # the database credentials in whichever shape the deployment uses. Rendered
@@ -609,7 +611,7 @@ pack_full_stack() {
   hauler store add image docker.io/library/python:3.11-slim --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.30 AI Workbench CNPG infrastructure (PLUGGABLE_DB=false)
-  hauler store add chart aiwb-cnpg-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.0.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart aiwb-cnpg-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.2.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.31 Keycloak
   hauler store add chart haul/cluster-forge/sources/keycloak-old --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
@@ -636,14 +638,14 @@ pack_full_stack() {
   hauler store add file haul/objects/objects-minio-external-redirect.yaml --name objects-minio-external-redirect.yaml --store "$EAI_STORE"
 
   # 3.35 AI Workbench
-  hauler store add chart aiwb-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.0.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart aiwb-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.2.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
   # Chart values use the short Docker Hub name amdenterpriseai/…, not registry-1.docker.io.
-  hauler store add image docker.io/amdenterpriseai/aiwb-api:2.0.0 --platform linux/amd64 --store "$EAI_STORE"
-  hauler store add image docker.io/amdenterpriseai/aiwb-ui:2.0.0 --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/amdenterpriseai/aiwb-api:2.2.0 --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/amdenterpriseai/aiwb-ui:2.2.0 --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.36 AI Gateway Discovery
-  hauler store add chart ai-gateway-discovery-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.1.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
-  hauler store add image docker.io/amdenterpriseai/ai-gateway-discovery:2.1.0 --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart ai-gateway-discovery-chart --repo oci://registry-1.docker.io/amdenterpriseai --version 2.2.0 --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/amdenterpriseai/ai-gateway-discovery:2.2.0 --platform linux/amd64 --store "$EAI_STORE"
   # The controller creates the endpoint picker from an env var, not an image:
   # field, so --add-images does not find this image.
   hauler store add image ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0 --platform linux/amd64 --store "$EAI_STORE"
