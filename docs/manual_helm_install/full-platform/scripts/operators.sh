@@ -18,12 +18,16 @@ helm repo add --force-update external-secrets https://charts.external-secrets.io
 helm repo add --force-update open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
 helm repo update external-secrets open-telemetry
 
-helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
+if [[ "${MKE_LAB}" == true ]] && kubectl get crd certificates.cert-manager.io >/dev/null 2>&1; then
+  echo "Using existing cert-manager APIs. Verify the controller and webhook are ready."
+else
+  helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
   --version v1.18.2 \
   --namespace cert-manager --create-namespace \
   --set crds.enabled=true \
   --set crds.keep=false \
   --wait --timeout 6m
+fi
 
 helm upgrade --install external-secrets external-secrets/external-secrets \
   --version 0.15.1 \
@@ -59,4 +63,6 @@ install_envoy_gateway() {
   return 1
 }
 
-install_envoy_gateway
+if [[ "${MKE_LAB}" != true ]]; then
+  install_envoy_gateway
+fi
