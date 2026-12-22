@@ -69,4 +69,11 @@ check_kserve_bundle() {
 check_kserve_bundle kserve-crds kserve-crds CustomResourceDefinition
 check_kserve_bundle kserve kserve-serving-runtimes ClusterServingRuntime
 
+yq '.apps.kserve.valuesObject' root/values.yaml |
+  helm template kserve "sources/$(yq -er '.apps.kserve.path' root/values.yaml)" -n kserve-system -f - |
+  yq -Nr 'select(.kind == "ConfigMap" and .metadata.name == "inferenceservice-config") | .data.ingress' |
+  yq -e '.disableIstioVirtualHost == true and .enableGatewayApi == false' >/dev/null ||
+  fail "KServe must not require Istio or Gateway API"
+pass "KServe disables Istio virtual hosts and Gateway API"
+
 echo "All script tests passed."
