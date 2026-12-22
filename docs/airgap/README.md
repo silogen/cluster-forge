@@ -605,17 +605,32 @@ hauler store add file haul/cluster-forge/sources/kaiwo-config/minio-credentials.
 
 ### 3.43 AIM cluster model source
 
-Pick one mode. The chart is packed in both. The difference is which
-AIM **model** images (the catalog filters, typically tens of GB each)
-go into the store.
+Both modes pack the chart. Choose which catalog images to include.
 
-**all-model-images** — official path. `--add-images` discovers every
-`filters[].image` in the rendered chart (31 images with the default
-empty `hardwareFamilies`) and pulls them all.
+**all-model-images** — For the full stack, `hauler.sh` packs the default
+catalog (`hardwareFamilies: []`). It has 49 unique `spec.filters[].image`
+references and 16 `spec.images` entries. Three occur in both lists, for
+62 distinct images. `--add-images` reads the filters but misses the plain
+strings in `spec.images`. To pack manually, use Helm and yq v4 to add those
+base images:
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/aim-cluster-model-source --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+chart=haul/cluster-forge/sources/aim-cluster-model-source
+hauler store add chart "$chart" --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+helm template catalog "$chart" |
+  yq -N -r 'select(.kind == "AIMClusterModelSource") | .spec.images[]?' |
+  sort -u |
+  while read -r image; do
+    hauler store add image "docker.io/$image" --platform linux/amd64 --store "$EAI_STORE"
+  done
 ```
+
+`dehauler.sh` uses `AIM_HARDWARE_FAMILY` at install time. If unset, it checks
+GPU labels for Instinct or Radeon and uses the default catalog if neither
+matches. The default haul can omit images for a family profile. Before you
+save the haul, render the chart for the [selected family](../../sources/aim-cluster-model-source/README.md#hardwarefamilies)
+(for example, `--set-json 'hardwareFamilies=["epyc"]'`) and add any missing
+images from **both** fields.
 
 **none-model-images** — pack the chart only, then add zero or more
 images by name. Use this for a smaller test haul. Omit the `store add
@@ -742,8 +757,8 @@ hauler store load --filename eai-stack.tar.zst --store "$EAI_STORE"
 hauler store info --store "$EAI_STORE"
 ```
 
-A none-model-images haul still lists `hauler/aim-cluster-model-source`
-and AIM Engine, but not the 31 catalog model tags.
+A `none-model-images` haul still lists `hauler/aim-cluster-model-source`
+and AIM Engine. It adds catalog images only when you specify them by name.
 
 ### 4.2 Serve the local registry
 
@@ -1527,9 +1542,9 @@ sed 's#external-secrets.io/v1beta1#external-secrets.io/v1#g' "$HAUL_ROOT/extract
 
 #### 4.4.43 AIM cluster model source
 
-Catalog model pods only schedule if the haul used `all-model-images`
-(or you added those tags by hand). A none-model-images haul still
-applies the chart.
+This command applies the default catalog. If you packed a family profile,
+pass the same `hardwareFamilies` value to Helm. The isolated cluster can
+pull only the images in the haul.
 
 ```bash
 helm template aim-cluster-model-source oci://127.0.0.1:5000/hauler/aim-cluster-model-source --version 0.1.0 --plain-http --include-crds --no-hooks --namespace kaiwo-system | sed '/^Pulled:/d;/^Digest:/d;s#docker.io/#127.0.0.1:5000/#g;s#registry-1.docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | kubectl apply -n kaiwo-system --server-side --force-conflicts -f -
