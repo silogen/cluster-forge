@@ -462,14 +462,14 @@ echo ""
 # Required for model serving integration with AIM-Engine
 echo "📦 Installing KServe CRDs..."
 kubectl create namespace kserve-system --dry-run=client -o yaml | kubectl apply -f -
-helm template kserve-crds ${SOURCES_DIR}/kserve-crds/v0.16.0 --namespace kserve-system | kubectl apply --server-side -f -
+helm template kserve-crds ${SOURCES_DIR}/kserve-crds/v0.17.1 --namespace kserve-system | kubectl apply --server-side -f -
 
 echo "📦 Installing KServe operator..."
 # IMPORTANT: cert-manager Certificate resources don't work well with --server-side
 # Apply them separately with regular kubectl apply
 # Set deploymentMode to RawDeployment (default is Knative, which requires Knative Serving)
 kubectl config set-context --current --namespace=kserve-system
-helm template kserve ${SOURCES_DIR}/kserve/v0.16.0 \
+helm template kserve ${SOURCES_DIR}/kserve/v0.17.1 \
   --namespace kserve-system \
   --set kserve.controller.deploymentMode=RawDeployment \
   | kubectl apply -f - 2>&1 | grep -v "Error from server" || true
@@ -483,7 +483,7 @@ echo "⏳ Waiting for KServe controller to be ready..."
 kubectl wait --for=condition=available --timeout=120s deployment/kserve-controller-manager -n kserve-system
 
 echo "Applying KServe again to ensure all resources are created (some may fail on first apply due to webhook not being ready)..."
-helm template kserve ${SOURCES_DIR}/kserve/v0.16.0 \
+helm template kserve ${SOURCES_DIR}/kserve/v0.17.1 \
   --namespace kserve-system \
   --set kserve.controller.deploymentMode=RawDeployment \
   | kubectl apply -f -
@@ -505,7 +505,7 @@ done
 
 # Now re-apply to ensure any resources that failed due to webhook are created
 echo "📦 Re-applying KServe to ensure all resources are created..."
-helm template kserve ${SOURCES_DIR}/kserve/v0.16.0 \
+helm template kserve ${SOURCES_DIR}/kserve/v0.17.1 \
   --namespace kserve-system \
   --set kserve.controller.deploymentMode=RawDeployment \
   | kubectl apply -f - 2>&1 | grep -v "unchanged" | head -20

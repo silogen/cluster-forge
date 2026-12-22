@@ -1,5 +1,5 @@
 # Same values the ArgoCD path sets in root/values.yaml for the kserve app.
-kserve:
+kserve-resources:
   kserve:
     controller:
       deploymentMode: Standard

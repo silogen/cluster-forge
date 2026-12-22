@@ -1000,7 +1000,7 @@ apps:
     name: KServe serving runtimes
     mode: core
     release: kserve
-    path: kserve/v0.16.0
+    path: kserve/v0.17.1
     namespace: kserve-system
     root-inherited: false
     onlyKinds:

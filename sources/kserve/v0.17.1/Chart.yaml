@@ -2,6 +2,10 @@ annotations:
   category: AI/Machine Learning
 apiVersion: v2
 appVersion: v0.17.1
+# Keep the runtime objects in the same Argo CD application as the controller.
+dependencies:
+- name: kserve-runtime-configs
+  version: v0.17.1
 description: Helm chart for deploying kserve resources
 home: https://kserve.github.io/website/
 icon: https://raw.githubusercontent.com/kserve/website/main/docs/images/logo.png

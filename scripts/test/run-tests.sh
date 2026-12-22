@@ -53,4 +53,20 @@ if grep -E '^[[:space:]]+caBundle:' "${rendered}" >/dev/null; then
 fi
 pass "envoy-ai-gateway cert-manager webhook path renders Certificate, Issuer, and inject-ca-from"
 
+# The KServe charts bundle separate upstream charts. Check the resource names
+# that the OpenShift installer requires in each Argo CD application.
+check_kserve_bundle() {
+  local app="$1" verify_app="$2" kind="$3" chart expected actual
+  chart="sources/$(yq -er ".apps.\"$app\".path" root/values.yaml)"
+  expected="$(yq -er ".apps.\"$verify_app\".verify[].names[]?" root/values-openshift.yaml | sort)"
+  actual="$(yq ".apps.\"$app\".valuesObject // {}" root/values.yaml |
+    helm template "$app" "$chart" --namespace kserve-system -f - |
+    yq -Nr "select(.kind == \"$kind\" and .spec.disabled != true) | .metadata.name" | sort)"
+  diff -u <(echo "$expected") <(echo "$actual") || fail "$app: unexpected $kind objects"
+  pass "$app renders all required $kind objects"
+}
+
+check_kserve_bundle kserve-crds kserve-crds CustomResourceDefinition
+check_kserve_bundle kserve kserve-serving-runtimes ClusterServingRuntime
+
 echo "All script tests passed."

@@ -1,3 +1,10 @@
+kserve-runtime-configs:
+  kserve:
+    servingruntime:
+      enabled: true
+      predictiveserver:
+        disabled: true
+
 kserve:
   version: v0.17.1
   createSharedResources: true

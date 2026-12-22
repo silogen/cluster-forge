@@ -160,8 +160,8 @@ The cluster-forge Application uses multi-source feature when externalValues.enab
 - Kedify-OTEL v0.0.6 - KEDA telemetry integration
 
 *ML Serving & Inference:*
-- KServe v0.16.0 - Model serving platform (Standard deployment mode)
-- KServe CRDs v0.16.0 - Model serving custom resources
+- KServe v0.17.1 - Model serving platform (Standard deployment mode)
+- KServe CRDs v0.17.1 - Model serving custom resources
 
 *Workflow & Messaging:*
 - Kaiwo v0.2.0-rc11 - AI workload orchestration
@@ -517,7 +517,7 @@ Bootstrap script provides comprehensive dependency validation with platform-spec
 **FR1: AIRM Platform Delivery**
 - Deploy AMD Resource Manager (AIRM) 0.3.5 with UI and API
 - Support configurable image repositories via `--airm-image-repository` bootstrap parameter
-- Provide model serving with KServe v0.16.0
+- Provide model serving with KServe v0.17.1
 - Support distributed computing via KubeRay Operator 1.4.2
 - Enable workflow orchestration through Kaiwo v0.2.0-rc11
 - Integrate AMD GPU Operator v1.4.1 for GPU resources
@@ -649,7 +649,7 @@ ClusterForge includes comprehensive SBOM tooling in `/sbom`:
 - Gitea: 12.3.0
 - OpenBao: 0.18.2
 - Keycloak: keycloak-old chart
-- KServe: v0.16.0
+- KServe: v0.17.1
 - Kaiwo: v0.2.0-rc11
 - AIRM: 0.3.5
 - Kueue: 0.13.0

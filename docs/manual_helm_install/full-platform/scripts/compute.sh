@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GPU operator v1.5.1, AppWrapper v1.1.2, Kueue 0.13.0,
-# KubeRay 1.4.2, Kaiwo v0.2.1, KServe v0.16.0 Standard, AIM engine 0.2.6, KEDA 2.18.1.
+# KubeRay 1.4.2, Kaiwo v0.2.1, KServe v0.17.1 Standard, AIM engine 0.2.6, KEDA 2.18.1.
 # Kaiwo CRDs are applied with helm template (Helm release Secret limit).
 # CLUSTER_NAME is the gpu-config label KUBE_CLUSTER_NAME. Default demo-cluster.
 set -euo pipefail
@@ -133,10 +133,12 @@ helm upgrade --install kaiwo oci://ghcr.io/silogen/kaiwo-operator-chart --versio
   --namespace kaiwo-system --create-namespace \
   --wait --timeout 6m
 
-helm upgrade --install kserve-crd oci://ghcr.io/kserve/charts/kserve-crd --version v0.16.0 \
+# Use the bundled charts to keep the LocalModel CRDs and runtimes in their releases.
+forge="$(forge_dir)"
+helm upgrade --install kserve-crd "${forge}/sources/kserve-crds/v0.17.1" \
   --namespace kserve-system --create-namespace \
   --wait --timeout 6m
-# The kserve chart creates its webhook Deployment and 11 ClusterServingRuntime
+# The kserve chart creates its webhook Deployment and ClusterServingRuntime
 # objects in one release. Helm applies a ClusterServingRuntime before the
 # webhook pod has an endpoint, so the validating webhook call fails and the
 # whole release aborts. The chart gives no value to omit those objects.
@@ -150,7 +152,7 @@ install_kserve() {
   local attempt
   for attempt in $(seq 1 "${KSERVE_ATTEMPTS}"); do
     echo "kserve: attempt ${attempt} of ${KSERVE_ATTEMPTS}"
-    if helm upgrade --install kserve oci://ghcr.io/kserve/charts/kserve --version v0.16.0 \
+    if helm upgrade --install kserve "${forge}/sources/kserve/v0.17.1" \
         --namespace kserve-system \
         --set kserve.controller.deploymentMode=Standard \
         --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false \
