@@ -35,6 +35,18 @@ For end-to-end installation instructions, follow the official AMD Enterprise AI 
 
 **➡️ [On-Premises Installation Guide](https://enterprise-ai.docs.amd.com/en/latest/platform-infrastructure/on-premises-installation.html)**
 
+### GPU capacity for a KServe upgrade
+
+KServe v0.21.0 adds `INFERENCE_SERVICE_NAME` to predictor Pods. This change
+triggers a rollout for existing predictors that lack this variable. For a
+single replica, the default rolling update needs enough free GPUs and quota
+for a second Pod. Check the predictor Deployment even if the `InferenceService`
+shows `Ready`.
+
+For an `InferenceService` that you manage directly, you can set
+`spec.predictor.deploymentStrategy.type` to `Recreate` to reuse the GPUs.
+The service is unavailable until the replacement Pod is ready.
+
 ### AIMs in a Spur k0s Kubernetes cluster
 
 `spur/` gives a second, parallel install path: AIMs in a Spur k0s Kubernetes
@@ -117,7 +129,7 @@ See [Values Inheritance Pattern](docs/values_inheritance_pattern.md) for detaile
 
 **ML Serving & Inference:**
 - **KServe v0.21.0** - Model serving platform (Standard deployment mode)
-- **AIM Engine 0.2.5** - AMD Inference Microservice engine
+- **AIM Engine 0.2.8** - AMD Inference Microservice engine
 
 **Workflow & Messaging:**
 - **Kaiwo v0.2.1** - AI workload orchestration
