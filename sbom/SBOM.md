@@ -31,8 +31,8 @@
 | 25 | keda | [2.18.1](https://kedacore.github.io/charts) | https://github.com/kedacore/keda | [Apache License 2.0](https://github.com/kedacore/keda/blob/main/LICENSE) |
 | 26 | kedify-otel | [0.0.6](oci://ghcr.io/kedify/charts/otel-add-on) | https://github.com/kedify/otel-add-on | [Apache License 2.0](https://github.com/kedify/otel-add-on/blob/main/LICENSE) |
 | 27 | keycloak | [keycloak-old](https://codecentric.github.io/helm-charts) | https://github.com/keycloak/keycloak | [Apache License 2.0](https://github.com/keycloak/keycloak/blob/main/LICENSE.txt) |
-| 28 | kserve | [0.16.0](oci://ghcr.io/kserve/charts/kserve) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
-| 29 | kserve-crds | [0.16.0](oci://ghcr.io/kserve/charts/kserve-crd) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
+| 28 | kserve | [0.21.0](oci://ghcr.io/kserve/charts/kserve-resources) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
+| 29 | kserve-crds | [0.21.0](oci://ghcr.io/kserve/charts/kserve-crd) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
 | 30 | kuberay-operator | [1.4.2](https://ray-project.github.io/kuberay-helm/) | https://github.com/ray-project/kuberay | [Apache License 2.0](https://github.com/ray-project/kuberay/blob/master/LICENSE) |
 | 31 | kueue | [0.13.0](oci://registry.k8s.io/kueue/charts/kueue) | https://github.com/kubernetes-sigs/kueue | [Apache License 2.0](https://github.com/kubernetes-sigs/kueue/blob/main/LICENSE) |
 | 32 | kyverno | [3.5.1](https://kyverno.github.io/kyverno/) | https://github.com/kyverno/kyverno | [Apache License 2.0](https://github.com/kyverno/kyverno/blob/main/LICENSE) |
@@ -77,8 +77,8 @@
 | 24 | keda | [2.18.1](https://kedacore.github.io/charts) | https://github.com/kedacore/keda | [Apache License 2.0](https://github.com/kedacore/keda/blob/main/LICENSE) |
 | 25 | kedify-otel | [0.0.6](oci://ghcr.io/kedify/charts/otel-add-on) | https://github.com/kedify/otel-add-on | [Apache License 2.0](https://github.com/kedify/otel-add-on/blob/main/LICENSE) |
 | 26 | keycloak | [keycloak-old](https://codecentric.github.io/helm-charts) | https://github.com/keycloak/keycloak | [Apache License 2.0](https://github.com/keycloak/keycloak/blob/main/LICENSE.txt) |
-| 27 | kserve | [0.16.0](oci://ghcr.io/kserve/charts/kserve) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
-| 28 | kserve-crds | [0.16.0](oci://ghcr.io/kserve/charts/kserve-crd) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
+| 27 | kserve | [0.21.0](oci://ghcr.io/kserve/charts/kserve-resources) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
+| 28 | kserve-crds | [0.21.0](oci://ghcr.io/kserve/charts/kserve-crd) | https://github.com/kserve/kserve | [Apache License 2.0](https://github.com/kserve/kserve/blob/master/LICENSE) |
 | 29 | kuberay-operator | [1.4.2](https://ray-project.github.io/kuberay-helm/) | https://github.com/ray-project/kuberay | [Apache License 2.0](https://github.com/ray-project/kuberay/blob/master/LICENSE) |
 | 30 | kueue | [0.13.0](oci://registry.k8s.io/kueue/charts/kueue) | https://github.com/kubernetes-sigs/kueue | [Apache License 2.0](https://github.com/kubernetes-sigs/kueue/blob/main/LICENSE) |
 | 31 | kyverno | [3.5.1](https://kyverno.github.io/kyverno/) | https://github.com/kyverno/kyverno | [Apache License 2.0](https://github.com/kyverno/kyverno/blob/main/LICENSE) |

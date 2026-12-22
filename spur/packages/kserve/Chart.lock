@@ -1,6 +1,6 @@
 dependencies:
-- name: kserve
-  repository: file://../../../sources/kserve/v0.16.0
-  version: v0.16.0
-digest: sha256:d7dc387a04efe0423f53073cb6bd9fc3978602a6e93498dbbe23f8264c9b34ac
-generated: "2026-09-09T15:37:55.705371042+03:00"
+- name: kserve-resources
+  repository: file://../../../sources/kserve/v0.21.0
+  version: v0.21.0
+digest: sha256:b38e4ebd2b1609ef7e288f39c87146e5963b1c8e76e9feb1c4f9688f184a4232
+generated: "2026-12-22T14:48:57.160747947+02:00"

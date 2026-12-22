@@ -765,7 +765,7 @@ apps:
     syncWave: -10
   kserve:
     namespace: kserve-system
-    path: kserve/v0.16.0
+    path: kserve/v0.21.0
     syncWave: 0
     valuesObject:
       kserve:
@@ -786,7 +786,7 @@ apps:
               memory: ""
   kserve-crds:
     namespace: kserve-system
-    path: kserve-crds/v0.16.0
+    path: kserve-crds/v0.21.0
     syncWave: -30
     valuesFile: values.yaml
   kuberay-operator:

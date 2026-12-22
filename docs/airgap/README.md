@@ -431,7 +431,7 @@ hauler store add chart haul/cluster-forge/sources/envoy-gateway-config --repo . 
 ### 3.24 KServe CRDs
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/kserve-crds/v0.16.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/kserve-crds/v0.21.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.25 KServe
@@ -440,8 +440,8 @@ The same chart also contains the serving-runtime templates used by the
 later `kserve-serving-runtimes` deployment step, so it is hauled once.
 
 ```bash
-hauler store add chart haul/cluster-forge/sources/kserve/v0.16.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
-hauler store add image docker.io/kserve/kserve-controller:v0.16.0 --platform linux/amd64 --store "$EAI_STORE"
+hauler store add chart haul/cluster-forge/sources/kserve/v0.21.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+hauler store add image docker.io/kserve/kserve-controller:v0.21.0 --platform linux/amd64 --store "$EAI_STORE"
 ```
 
 ### 3.26 AMD GPU Operator and CRDs
@@ -1278,7 +1278,7 @@ Chart name is `kserve-crd`.
 
 ```bash
 kubectl create namespace kserve-system --dry-run=client -o yaml | kubectl apply -f -
-helm template kserve-crds oci://127.0.0.1:5000/hauler/kserve-crd --version v0.16.0 --plain-http --include-crds --no-hooks --namespace kserve-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n kserve-system --server-side --force-conflicts -f -
+helm template kserve-crds oci://127.0.0.1:5000/hauler/kserve-crd --version v0.21.0 --plain-http --include-crds --no-hooks --namespace kserve-system | sed '/^Pulled:/d;/^Digest:/d' | kubectl apply -n kserve-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.25 KServe controller
@@ -1289,7 +1289,7 @@ installs, so applying them together is a race the first apply loses until the
 controller is up and its `caBundle` is populated.
 
 ```bash
-helm template kserve oci://127.0.0.1:5000/hauler/kserve --version v0.16.0 --plain-http --include-crds --no-hooks --namespace kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | yq 'select(.kind != "ClusterServingRuntime")' | kubectl apply -n kserve-system --server-side --force-conflicts -f -
+helm template kserve oci://127.0.0.1:5000/hauler/kserve-resources --version v0.21.0 --plain-http --include-crds --no-hooks --namespace kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | yq 'select(.kind != "ClusterServingRuntime")' | kubectl apply -n kserve-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.25b KServe serving runtimes
@@ -1298,7 +1298,7 @@ The other half of the same chart: 11 ClusterServingRuntimes, applied once the
 controller from 4.4.25 is available.
 
 ```bash
-helm template kserve oci://127.0.0.1:5000/hauler/kserve --version v0.16.0 --plain-http --include-crds --no-hooks --namespace kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | yq 'select(.kind == "ClusterServingRuntime")' | kubectl apply -n kserve-system --server-side --force-conflicts -f -
+helm template kserve oci://127.0.0.1:5000/hauler/kserve-resources --version v0.21.0 --plain-http --include-crds --no-hooks --namespace kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false | sed '/^Pulled:/d;/^Digest:/d;s#quay.io/#127.0.0.1:5000/#g;s#docker.io/#127.0.0.1:5000/#g;s#ghcr.io/#127.0.0.1:5000/#g' | yq 'select(.kind == "ClusterServingRuntime")' | kubectl apply -n kserve-system --server-side --force-conflicts -f -
 ```
 
 #### 4.4.26 AMD GPU Operator and CRDs

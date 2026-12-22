@@ -2,6 +2,10 @@ annotations:
   category: AI/Machine Learning
 apiVersion: v2
 appVersion: v0.21.0
+# Keep the LocalModel CRDs under kserve-crds so Argo CD does not prune them.
+dependencies:
+- name: kserve-localmodel-crd
+  version: v0.21.0
 description: Helm chart for deploying kserve crds
 home: https://kserve.github.io/website/
 icon: https://raw.githubusercontent.com/kserve/website/main/docs/images/logo.png

@@ -156,7 +156,7 @@ AIWB deployment consists of three phases that must be completed in order:
     - Namespace: `kgateway-system` (or your controller's namespace)
     - See [gateway.md](components/gateway.md)
 
-13. **KServe** (v0.16.0 or later)
+13. **KServe** (v0.21.0)
     - Model serving infrastructure; deploy in RawDeployment mode (no Knative required)
     - Depends on: cert-manager, KEDA
     - Namespace: `kserve-system`
@@ -355,7 +355,7 @@ Complete list of components and their versions:
 
 | Component | Version | Namespace | Required | Alternative |
 |-----------|---------|-----------|----------|-------------|
-| KServe | v0.16.0 | `kserve-system` | ✅ Yes | None |
+| KServe | v0.21.0 | `kserve-system` | ✅ Yes | None |
 | AIM Engine | v0.2.2 | `aim-system` | ✅ Yes | None |
 
 ### Application

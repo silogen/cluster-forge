@@ -938,6 +938,7 @@ apps:
           - inferencegraphs.serving.kserve.io
           - inferenceservices.serving.kserve.io
           - localmodelcaches.serving.kserve.io
+          - localmodelnamespacecaches.serving.kserve.io
           - localmodelnodegroups.serving.kserve.io
           - localmodelnodes.serving.kserve.io
           - servingruntimes.serving.kserve.io
@@ -1000,7 +1001,7 @@ apps:
     name: KServe serving runtimes
     mode: core
     release: kserve
-    path: kserve/v0.16.0
+    path: kserve/v0.21.0
     namespace: kserve-system
     root-inherited: false
     onlyKinds:

@@ -116,7 +116,7 @@ See [Values Inheritance Pattern](docs/values_inheritance_pattern.md) for detaile
 - **KEDA 2.18.1** - Event-driven autoscaling
 
 **ML Serving & Inference:**
-- **KServe v0.16.0** - Model serving platform (Standard deployment mode)
+- **KServe v0.21.0** - Model serving platform (Standard deployment mode)
 - **AIM Engine 0.2.5** - AMD Inference Microservice engine
 
 **Workflow & Messaging:**

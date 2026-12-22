@@ -22,7 +22,7 @@ dep_field() { # <package> <dependency> <field>
 # package:dependency:app
 for row in \
   "cert-manager:cert-manager:cert-manager" \
-  "kserve:kserve:kserve" \
+  "kserve:kserve-resources:kserve" \
   "kserve-crds:kserve-crd:kserve-crds" \
   "seaweedfs-operator:seaweedfs-operator:seaweedfs-operator" \
   "kyverno:kyverno:kyverno" \

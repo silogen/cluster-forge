@@ -1,6 +1,6 @@
 dependencies:
 - name: kserve-crd
-  repository: file://../../../sources/kserve-crds/v0.16.0
-  version: v0.16.0
-digest: sha256:7974f9ac95338c6010964630b746a2a532de8e85c073a94cc705c28cf73c138c
-generated: "2026-09-09T15:37:54.468186137+03:00"
+  repository: file://../../../sources/kserve-crds/v0.21.0
+  version: v0.21.0
+digest: sha256:e3647b3052c5f5bff8d56bbda08959eb687827261e0af2e9ef40795708909537
+generated: "2026-12-22T14:48:57.225603994+02:00"

@@ -1,3 +1,15 @@
+kserve-runtime-configs:
+  kserve:
+    servingruntime:
+      enabled: true
+      autogluonserver:
+        disabled: true
+      predictiveserver:
+        disabled: true
+      vllmserver:
+        disabled: true
+        tag: v0.17.1-cu130
+
 kserve:
   version: v0.21.0
   createSharedResources: true

@@ -84,7 +84,7 @@ Traefik with `--disable traefik`.
 │ kubectl  │ Configured for the cluster, with cluster-admin rights.       │
 │ bash     │ Version 4 or newer.                                          │
 │ openssl  │ The scripts generate the passwords with it.                  │
-│ git      │ Four scripts clone a repository. See "Limits" below.         │
+│ git      │ Scripts can clone this repository. See "Limits" below.       │
 │ curl     │ For the verification step.                                   │
 └──────────┴──────────────────────────────────────────────────────────────┘
 ```
@@ -140,8 +140,8 @@ export TLS_CERT=/path/to/fullchain.pem
 export TLS_KEY=/path/to/privkey.pem
 ```
 
-Four scripts install a chart that is in this repository and in no registry.
-Point them at your checkout, and they clone nothing:
+The scripts use local charts, including the KServe charts with their bundled
+CRDs and serving runtimes. To use your checkout, set:
 
 ```bash
 export CLUSTER_FORGE_DIR=$(git rev-parse --show-toplevel)
@@ -474,13 +474,10 @@ token.
 
 Read these before you give this document to a customer.
 
-**It is not helm-only yet.** Four dependency scripts clone the cluster-forge
-repository and install a chart from a path in it, because those charts are in no
-registry. The storage policy writes a Kubernetes object with `kubectl` for the
-same reason. A registry must hold these charts before this is a Helm-only
-procedure.
+**Local charts.** The dependency scripts install charts from the cluster-forge
+repository. The storage policy uses `kubectl` to write a Kubernetes object.
 
-**The clone takes an unpinned branch.** The four scripts clone the `main`
+**The clone takes an unpinned branch.** The scripts clone the `main`
 branch. Two installs on two days can therefore differ. Set `CLUSTER_FORGE_REF`
 to pin a tag.
 

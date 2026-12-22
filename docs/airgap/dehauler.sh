@@ -848,7 +848,7 @@ for p in m.get("packages") or []:
       apply_envoy_certgen "$version" "${extra[@]+"${extra[@]}"}"
     fi
     [[ "$chart" == aim-cluster-model-source ]] && CHART_POD_REG=1
-    if [[ "$chart" == kserve ]]; then
+    if [[ "$chart" == kserve || "$chart" == kserve-resources ]]; then
       CHART_KINDS="exclude ClusterServingRuntime"
       apply_chart "manifest/${step}" "$name" "$chart" "$version" "$ns" "${extra[@]+"${extra[@]}"}"
       CHART_KINDS="only ClusterServingRuntime"
@@ -1432,7 +1432,7 @@ fi
 
 # 4.4.24 KServe CRDs
 if should_run 24; then
-  apply_chart 4.4.24 kserve-crds kserve-crd v0.16.0 kserve-system
+  apply_chart 4.4.24 kserve-crds kserve-crd v0.21.0 kserve-system
 fi
 
 # 4.4.25 KServe controller. Cluster-Forge applies this chart twice and splits
@@ -1441,13 +1441,13 @@ fi
 # loses until the controller is up and its caBundle is populated.
 if should_run 25; then
   CHART_KINDS="exclude ClusterServingRuntime"
-  apply_chart 4.4.25 kserve kserve v0.16.0 kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false
+  apply_chart 4.4.25 kserve kserve-resources v0.21.0 kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false
 fi
 
 # 4.4.25b KServe serving runtimes: the other half of the same chart.
 if should_run 26; then
   CHART_KINDS="only ClusterServingRuntime"
-  apply_chart 4.4.25b kserve kserve v0.16.0 kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false
+  apply_chart 4.4.25b kserve kserve-resources v0.21.0 kserve-system --set kserve.controller.deploymentMode=Standard --set kserve.controller.gateway.ingressGateway.enableGatewayApi=false --set kserve.localmodel.enabled=false
 fi
 
 # 4.4.26 AMD GPU Operator and CRDs

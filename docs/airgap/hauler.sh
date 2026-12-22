@@ -573,11 +573,11 @@ pack_full_stack() {
   hauler store add file haul/cluster-forge/scripts/ai-gateway-webhook-health.sh --name ai-gateway-webhook-health.sh --store "$EAI_STORE"
 
   # 3.24 KServe CRDs
-  hauler store add chart haul/cluster-forge/sources/kserve-crds/v0.16.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart haul/cluster-forge/sources/kserve-crds/v0.21.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.25 KServe
-  hauler store add chart haul/cluster-forge/sources/kserve/v0.16.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
-  hauler store add image docker.io/kserve/kserve-controller:v0.16.0 --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add chart haul/cluster-forge/sources/kserve/v0.21.0 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
+  hauler store add image docker.io/kserve/kserve-controller:v0.21.0 --platform linux/amd64 --store "$EAI_STORE"
 
   # 3.26 AMD GPU Operator and CRDs
   hauler store add chart haul/cluster-forge/sources/amd-gpu-operator/v1.5.1 --repo . --add-images --platform linux/amd64 --store "$EAI_STORE"
