@@ -2,12 +2,10 @@
 
 This guide explains how to deploy AI Workbench on a Kubernetes cluster, including the base required components and optional pluggable components that can be substituted with your own implementations.
 
-> **Full platform (AIRM + AIWB)**: This guide covers **standalone AIWB** deployments.
-> For the full AMD Enterprise AI reference stack — including AI Resource Manager (AIRM) for
-> multi-tenant resource management, cluster coordination, and GPU resource allocation —
-> see [full-platform/INSTALL.md](../full-platform/INSTALL.md) next to this guide, or the
-> [Helm Installation Guide](https://github.com/amd-enterprise-ai/amd-eai-suite/blob/main/helm/INSTALL.md)
-> in the core repository.
+> **Standalone AIWB:** `install_base.sh` specifies AIWB chart 1.0.31 and
+> AIM Engine 0.2.2. Its catalog step requires `aim-models-*.yaml` files
+> that the 2.7 chart does not contain. For the supported 2.7 installation,
+> see [installation paths and versions](../full-platform/INSTALL.md).
 
 ## Quick Start
 
@@ -209,7 +207,7 @@ AIWB deployment consists of three phases that must be completed in order:
    - Namespace: `keycloak`
    - **Dependencies:** PostgreSQL database, cert-manager
 
-2. **AIM Engine** (v0.2.2 or later)
+2. **AIM Engine** (v0.2.2)
    - Model catalog and lifecycle management
    - Deploys CRDs for AIMService, AIMClusterModel, etc.
    - Namespace: `aim-system`
@@ -217,7 +215,7 @@ AIWB deployment consists of three phases that must be completed in order:
 
 3. **AIM Model Catalog**
    - Deploy AIMClusterModelSource for model discovery
-   - Default: v0.11.0 models from Docker Hub
+   - The script references catalog manifests for 0.9.0, 0.10.0 and 0.11.0.
 
 4. **AIWB Application** (v1.0.31)
    - Core workbench application (UI + API)

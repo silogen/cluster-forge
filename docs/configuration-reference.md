@@ -16,6 +16,37 @@ root `global` keys, install scripts, and platform gate helpers.
 
 Defined in `root/values.yaml` under `apps.<app>.helmParameters`.
 
+## AIRM image repository
+
+Leave `AIRM_IMAGE_REPOSITORY` unset for the standard cluster-bloom install.
+When set, the Gitea init job replaces the entire `apps.airm.helmParameters`
+list. It sets repositories for the API, UI and dispatcher, but `airm-agent`
+still uses `docker.io/amdenterpriseai/airm-agent:2.2.0`.
+
+The replacement also omits the root `projectGrants` overrides. The AIRM
+2.2.0 chart then grants access to `ai-gateway-discovery-sa` in
+`envoy-ai-gateway-system`. Cluster Forge runs that service account in
+`ai-gateway-system`.
+
+For a private registry, start with the complete `apps.airm.helmParameters`
+list from `root/values.yaml` in the `cluster-values` overlay. Add the image
+overrides, including `airm-agent.airm.image.repository` and, if required,
+`airm-agent.airm.imagePullSecrets[0].name`. Before sync, check the rendered
+images, pull secrets and project grants for AIWB and AI Gateway Discovery.
+
+## Image tags and reproducibility
+
+The release selects chart versions. Some images use mutable tags:
+
+- Gitea and OpenBao jobs use `ghcr.io/silogen/cluster-tool:latest`.
+- Gitea and OpenTelemetry Operator Helm tests use `docker.io/library/busybox:latest`.
+- The GPU device plugin and node labeller use `docker.io/rocm/k8s-device-plugin`
+  with tags `latest` and `labeller-latest`, respectively.
+
+Record the resolved image digests to reproduce a deployment. The
+[AIM catalog](aim_catalog_lifecycle.md#version-policy) also contains
+release candidate tags.
+
 ## AI Gateway body-authz request size
 
 `global.aiGateway.bodyAuthMaxRequestBytes` (default `4194304`, 4MiB) is the
@@ -167,7 +198,7 @@ before you run a script.
 | `SECRETS_FILE` | `scripts/.secrets.env` | Path of the generated password file. |
 | `CLUSTER_FORGE_DIR` | `scripts/.cluster-forge` | Path to a Cluster Forge checkout. Set it to this repository, and the scripts clone nothing. |
 | `CLUSTER_FORGE_REF` | `main` | The git reference to clone when `CLUSTER_FORGE_DIR` is not set. |
-| `CHART_VERSION` | `2.0.3` | Version of the AMD Enterprise AI OCI charts: AIRM, AIWB, PostgreSQL, RabbitMQ and External Secrets. |
+| `CHART_VERSION` | `2.0.3` | Version of the AIRM and AIWB infrastructure charts for PostgreSQL, RabbitMQ and External Secrets. The application commands and AIM Engine scripts specify their own versions. |
 | `CLUSTER_NAME` | `demo-cluster` | The cluster name that the GPU metrics carry. |
 | `DRIVER_VERSION` | `7.0` | DeviceConfig driver train. Instinct default is `7.0`. Radeon uses `7.13`. This is not the host `amdgpu` package version. |
 | `RWX_MUTATION` | `auto` | Apply the Kyverno policy that rewrites a ReadWriteMany claim to ReadWriteOnce. `auto` applies it for `rancher.io/local-path` only. `on` and `off` force the choice. |
@@ -175,5 +206,5 @@ before you run a script.
 | `KSERVE_ATTEMPTS` | `3` | How many times to install KServe. Its webhook is not ready on the first attempt. |
 | `ENVOY_GATEWAY_ATTEMPTS` | `4` | How many times to install the Envoy Gateway. |
 | `KUBECTL_TIMEOUT` | `180s` | Timeout for each delete in `uninstall.sh`. |
-| `AIM_HARDWARE_FAMILY` | empty | Families for the AIM catalog. A comma separates two families. Allowed: `cpu`, `epyc`, `instinct`, `radeon`. Empty installs the unfiltered catalog. `cpu` installs no model source. |
+| `AIM_HARDWARE_FAMILY` | empty | Select one [catalog profile](../sources/aim-cluster-model-source/README.md#hardwarefamilies): `epyc`, `instinct` or `radeon`. Empty installs the unfiltered catalog. The `cpu` placeholder installs no sources. |
 | `AIM_CATALOG_TIMEOUT_SECONDS` | `900` | How long to wait for the first AIMClusterModel to become Ready. |

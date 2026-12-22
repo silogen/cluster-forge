@@ -47,13 +47,15 @@ cluster-bloom sets from `AIM_HARDWARE_FAMILY`.
 
 | `hardwareFamilies` | Template | Result |
 |--------------------|----------|--------|
-| Non-empty list (`instinct`, `epyc`, `cpu`, `radeon`) | `templates/profiles.yaml` | Only listed families. The Instinct profile includes generic `amd-aim-release-*` sources (0.8.5–0.11.0) plus Instinct **0.11.1, 0.12.0, 0.13.0, 2026.9.0**. `cpu` is a placeholder and renders no sources. |
-| Empty list (`[]`, chart default) | `templates/unfiltered.yaml` | Instinct **0.11.1, 0.12.0, 0.13.0** plus mixed base images (`aim-base` including **2026.9.0**, **2026.9.1** and **2026.22.0**, `aim-epyc-base`, `aim-radeon-base`). The Instinct **2026.9.0** model source (`amd-aim-instinct-2026.9.0`) is **not** on this path. |
+| One family (`instinct`, `epyc` or `radeon`) | `templates/profiles.yaml` | Models and bases for that family. Only `instinct` includes `amd-aim-instinct-2026.9.0`. |
+| `cpu` | `templates/profiles.yaml` | Placeholder. No sources. |
+| Empty list (`[]`, chart default) | `templates/unfiltered.yaml` and the shared Instinct block in `templates/profiles.yaml` | Instinct models and base images for all three families. |
 
 `AIM_HARDWARE_FAMILY` has no default. cluster-bloom injects `hardwareFamilies`
 only when the install sets it, so an install that leaves it unset takes the
-**unfiltered** path. Set `AIM_HARDWARE_FAMILY` in `bloom.yaml` to get a
-family-filtered catalog:
+**unfiltered** path. Select only one family in `bloom.yaml`. Each of
+`instinct`, `epyc` and `radeon` renders `AIMClusterModelSource/aim-base-models`,
+so a combination creates duplicate resources.
 
 ```yaml
 AIM_HARDWARE_FAMILY: "instinct"
@@ -70,29 +72,15 @@ back to **unfiltered**; it does not fail chart rendering. See the
 | **Model release source** | Version-pinned model-specific images for a hardware family | `amd-aim-instinct-0.12.0` | `amdenterpriseai/aim-google-gemma-3-1b-it:0.12.0`, `amdenterpriseai/aim-zai-org-glm-4-7:0.12.0` |
 | **Model release source** | Same, Instinct 2026.9.0 track (profiles / `instinct` only) | `amd-aim-instinct-2026.9.0` | `amdenterpriseai/aim-minimaxai-minimax-m3:2026.9.0`, `amdenterpriseai/aim-zai-org-glm-5-2:2026.9.0` |
 | **Model release source** | Same, EPYC family | `amd-aim-epyc-0.13.0` | `amdenterpriseai/aim-epyc-qwen-qwen3-8b:0.13.0` |
-| **Base catalog source** | Generic base images for AI Workbench custom model onboarding (runtime AIM ID) | `aim-base-models` | `amdenterpriseai/aim-base:0.13.1`, `amdenterpriseai/aim-base:2026.9.0`, `amdenterpriseai/aim-base:2026.9.1`, `amdenterpriseai/aim-base:2026.22.0`, `amdenterpriseai/aim-epyc-base:0.13`, `amdenterpriseai/aim-radeon-base:0.12` |
+| **Base catalog source** | Generic base images for AI Workbench custom model onboarding (runtime AIM ID) | `aim-base-models` | `amdenterpriseai/aim-base:2026.22`, `amdenterpriseai/aim-epyc-base:2026.7.0`, `amdenterpriseai/aim-radeon-base:2026.11.0` |
 
 Source names such as `amd-aim-instinct-0.12.0` are `AIMClusterModelSource`
 resource names, not image references. The images each source lists are fully
 qualified `repository/name:tag` values, as in the last column.
 
-Model release sources list **model-specific** images. Base catalog sources list
-**base** images only.
-
-Bases are split **by hardware family** in the packaged chart so AI Workbench
-does not show large numbers of not-deployable entries on clusters without
-matching hardware.
-
-Each family profile installs only its own base images: Instinct → `aim-base`,
-EPYC → `aim-epyc-base`, Radeon → `aim-radeon-base`. The `unfiltered` template is
-the one exception — it installs all three, because it has no family to filter
-on.
-
-Every family block in `templates/profiles.yaml` uses the same source name
-`aim-base-models`. A `hardwareFamilies` list with more than one of `instinct`,
-`epyc`, or `radeon` therefore renders that name twice (visible in
-`helm template`). A typical install sets a single family via
-`AIM_HARDWARE_FAMILY`.
+Base sources list images in `spec.images`. Model sources use
+`spec.filters[].image`. The unfiltered MI350P source also lists base
+images in its filters.
 
 ### Source of truth
 
@@ -123,11 +111,14 @@ Environment-specific CI snapshots are not packaged in Cluster Forge.
 
 ## Version policy
 
+The `amd-aim-instinct-mi350p` source includes the release candidate tag
+`2026.11.0-rc1` for GPT-OSS 120B in both the default catalog and the
+`instinct` profile. Only the default catalog includes that tag for Kimi K3.
+Both catalogs also include `2026.26.0` for both models.
+
 | Scenario | Policy |
 |----------|--------|
-| **New installation, `AIM_HARDWARE_FAMILY` set** | Injects a non-empty list → **profiles** branch. The Instinct profile installs generic `amd-aim-release-*` 0.8.5–0.11.0 alongside `amd-aim-instinct-*` 0.11.1, 0.12.0, 0.13.0, **2026.9.0**, so such an install starts with all of them. |
-| **New installation, `AIM_HARDWARE_FAMILY` unset** | Nothing is injected → chart default `[]` → **unfiltered** catalog. |
-| **Empty `hardwareFamilies` in Gitea** | **unfiltered** catalog: Instinct 0.11.1, 0.12.0, 0.13.0 plus mixed bases (including `aim-base:2026.9.0` / `2026.9.1` / `2026.22.0`). No generic 0.8.x–0.11.0 sources and no `amd-aim-instinct-2026.9.0` model source. |
+| **New installation** | The [packaged baseline](#packaged-baseline-catalog) depends on `AIM_HARDWARE_FAMILY`. |
 | **Platform upgrade** | New AIM versions are **added**. Older versions are **not** removed automatically. |
 | **Catalog cleanup** | Manual. The cluster operator removes deprecated sources; nothing expires on its own. |
 

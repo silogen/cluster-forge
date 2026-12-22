@@ -1,8 +1,20 @@
 # Install AMD Enterprise AI with Helm
 
-This document installs AMD Enterprise AI on a Kubernetes cluster. It is written
-for an engineer who knows Kubernetes and Helm, and who has not seen this product
-before. It explains each component before it installs it.
+For a supported AMD Enterprise AI 2.7 installation, use cluster-bloom with
+the Cluster Forge release for 2.7. Follow the
+[on-premises installation guide](https://enterprise-ai.docs.amd.com/en/latest/platform-infrastructure/on-premises-installation.html).
+The [root chart](../../../root/values.yaml) selects AIRM and AIWB 2.2.0
+and AIM Engine 0.2.8.
+
+The manual Helm procedures specify versions independently of the root chart:
+
+- This procedure uses AIRM and AIWB 2.0.3 in step 4. `CHART_VERSION` defaults
+  to 2.0.3 for the infrastructure charts only. `operators.sh` and `compute.sh`
+  specify 0.2.6 for the AIM Engine CRDs and controller.
+- The [standalone AIWB script](../aiwb-standalone/scripts/install_base.sh)
+  references AIWB chart 1.0.31 and AIM Engine 0.2.2.
+
+Changing `CHART_VERSION` alone does not install the 2.7 stack.
 
 Read `UNINSTALL.md` to remove the installation.
 
@@ -241,28 +253,16 @@ this repository. The chart creates the `AIMClusterModelSource` objects. The
 engine then runs one job for each image, reads the model metadata, and creates
 an `AIMClusterModel` and its profiles.
 
-`AIM_HARDWARE_FAMILY` selects the catalog for the hardware in the cluster.
-Separate two families with a comma. The allowed values are `instinct`,
-`radeon`, `epyc` and `cpu`.
+Set `AIM_HARDWARE_FAMILY` to one of `instinct`, `radeon` or `epyc` before
+you run `aim-catalog.sh`. Combining these profiles creates duplicate
+`AIMClusterModelSource/aim-base-models` resources.
 
 ```bash
 export AIM_HARDWARE_FAMILY=radeon
 ```
 
-**Choose a model with no gated source repository.** The `meta-llama` and the
-`google/gemma` models need an approved HuggingFace account and an access token.
-The download fails with `Access denied. This repository requires approval.` The
-`openai/gpt-oss` and the Qwen models need no token.
-```bash
-export AIM_HARDWARE_FAMILY=epyc,instinct
-```
-
-Leave the variable unset to install the unfiltered catalog. That catalog holds
-Instinct models plus base images for Instinct, EPYC and Radeon. It does not
-hold the Radeon model images. A Radeon cluster needs `radeon`. An EPYC cluster
-needs `epyc`.
-
-`cpu` installs no model source.
+Leave the variable unset for Instinct models and base images for all three
+families. The `cpu` placeholder installs no model source.
 
 Each image starts a job that pulls several gigabytes. A family catalog holds
 many images. The first models appear minutes later.

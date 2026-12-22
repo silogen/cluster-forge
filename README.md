@@ -77,6 +77,9 @@ See [Values Inheritance Pattern](docs/values_inheritance_pattern.md) for detaile
 
 ## 🛠️ Components
 
+These versions apply to the [root chart](root/values.yaml). A chart version
+does not pin every image. See [image tags and reproducibility](docs/configuration-reference.md#image-tags-and-reproducibility).
+
 ### Layer 1: GitOps Foundation
 - **ArgoCD 8.3.5** - GitOps continuous deployment controller
 - **Gitea 12.3.0** - Self-hosted Git server with SQLite backend
@@ -86,8 +89,9 @@ See [Values Inheritance Pattern](docs/values_inheritance_pattern.md) for detaile
 ### Layer 2: Core Infrastructure
 
 **Networking & Security:**
-- **Envoy Gateway v1.7.1** - Gateway API implementation for ingress and routing
-- **Envoy AI Gateway v0.6.0** - AI/LLM-aware gateway with InferencePool routing
+- **Envoy Gateway v1.8.1** - Gateway API implementation for ingress and routing
+- **Envoy AI Gateway chart v1.0.0** - The controller and extProc images use commit tag `8007dfd481f7d1225bcaf9d059cb15b61d4d28e0`
+- **AI Gateway Discovery 2.2.0** - Inference endpoint discovery
 - **Inference Extension CRDs v1.5.0** - Gateway API Inference Extension resources
 - **MetalLB v0.15.2** - Bare metal load balancer
 - **Cert-Manager v1.18.2** - Automated TLS certificate management
@@ -100,11 +104,11 @@ See [Values Inheritance Pattern](docs/values_inheritance_pattern.md) for detaile
 ### Layer 3: Observability
 - **Prometheus Operator CRDs 23.0.0** - Metrics infrastructure
 - **OpenTelemetry Operator 0.93.1** - Telemetry collection
-- **OTEL-LGTM Stack v1.0.7** - Integrated observability (Loki, Grafana, Tempo, Mimir)
+- **OTEL-LGTM Stack v1.0.8** - Integrated observability (Loki, Grafana, Tempo, Mimir)
 
 ### Layer 4: Identity & Access
 - **Keycloak 26.0.0** - Enterprise IAM with AIRM realm
-- **Cluster-Auth 0.5.9** - Kubernetes RBAC integration
+- **AIRM Agent 2.2.0** - Project role bindings for Kubernetes service accounts
 
 ### Layer 5: AI/ML Compute Stack
 
@@ -117,17 +121,17 @@ See [Values Inheritance Pattern](docs/values_inheritance_pattern.md) for detaile
 
 **ML Serving & Inference:**
 - **KServe v0.16.0** - Model serving platform (Standard deployment mode)
-- **AIM Engine 0.2.5** - AMD Inference Microservice engine
+- **AIM Engine 0.2.8** - AMD Inference Microservice engine
 
 **Workflow & Messaging:**
 - **Kaiwo v0.2.1** - AI workload orchestration
 - **RabbitMQ v2.15.0** - Message broker for async processing
 
 ### Layer 6: AIRM Application
-- **AIRM 2.0.0** - AMD Resource Manager application suite
-- **AIWB 2.0.0** - AI Workbench application suite
+- **AIRM 2.2.0** - AI Resource Manager application suite
+- **AIWB 2.2.0** - AI Workbench application suite
 - **AIM Cluster Model Source** - Cluster resource models for AIRM
-- **Configurable Image Repositories** - Supports custom container registries via cluster-bloom `AIRM_IMAGE_REPOSITORY` parameter
+- **Custom registries** - See [limitations of `AIRM_IMAGE_REPOSITORY`](docs/configuration-reference.md#airm-image-repository).
 
 ## � Configuration
 
