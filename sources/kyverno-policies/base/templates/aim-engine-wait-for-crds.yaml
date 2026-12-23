@@ -78,5 +78,7 @@ spec:
                         items:
                           - key: ca.crt
                             path: ca.crt
+      # Kyverno sets this default. Without it, the Application is OutOfSync.
+      skipBackgroundRequests: true
 {{- end }}
 {{- end }}
