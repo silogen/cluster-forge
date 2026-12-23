@@ -1133,15 +1133,12 @@ apps:
           - aimclusterprofiles.aim.eai.amd.com
           - aimclusterprofilesets.aim.eai.amd.com
           - aimclusterruntimeconfigs.aim.eai.amd.com
-          - aimclusterservicetemplates.aim.eai.amd.com
           - aimmodels.aim.eai.amd.com
           - aimprofilecaches.aim.eai.amd.com
           - aimprofiles.aim.eai.amd.com
           - aimprofilesets.aim.eai.amd.com
           - aimruntimeconfigs.aim.eai.amd.com
           - aimservices.aim.eai.amd.com
-          - aimservicetemplates.aim.eai.amd.com
-          - aimtemplatecaches.aim.eai.amd.com
 
   # Owns AIMClusterRuntimeConfig, including routing disabled for OpenShift, where
   # HAProxy owns the domain and the gateway serves exactly one hostname.
