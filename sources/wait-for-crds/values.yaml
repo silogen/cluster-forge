@@ -7,5 +7,6 @@ application: ""
 applicationNamespace: argocd
 # Needs bash, kubectl and jq.
 image: ghcr.io/silogen/cluster-tool:latest
-# Time that one sync attempt waits before it fails. Argo CD then tries the sync again.
-timeoutSeconds: 600
+# Time that one sync attempt waits before it fails. Argo CD then tries the sync
+# again after its retry backoff, so a long wait continues sooner.
+timeoutSeconds: 3600

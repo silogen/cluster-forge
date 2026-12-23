@@ -29,7 +29,7 @@ until a different Application has installed its CRDs. `aim-engine` waits for
 | `application` | none, required | Application that installs the CRDs. The wait is rendered only when this Application is in `enabledApps`. |
 | `applicationNamespace` | `argocd` | Namespace of that Application. |
 | `image` | `ghcr.io/silogen/cluster-tool:latest` | Image that has `bash`, `kubectl` and `jq`. |
-| `timeoutSeconds` | `600` | Time that one sync attempt waits. Argo CD then tries the sync again. |
+| `timeoutSeconds` | `3600` | Time that one sync attempt waits before it fails. Argo CD then tries the sync again after its retry backoff, so a long wait continues sooner. |
 
 The application must set `repoURL`. The root chart adds
 `sources/wait-for-crds` as a second source. Its PreSync Job passes when all
