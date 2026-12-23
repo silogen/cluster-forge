@@ -627,7 +627,7 @@ apps:
           memory: "512Mi"
   envoy-gateway:
     namespace: envoy-gateway-system
-    path: envoy-gateway/v1.8.1
+    path: envoy-gateway/v1.10.0
     syncWave: -30
     valuesObject:
       kubernetesClusterDomain: cluster.local
@@ -635,6 +635,8 @@ apps:
         envoyGateway:
           extensionApis:
             enableBackend: true
+            # The backend-sanitize policy uses Lua.
+            enableLua: true
           extensionManager:
             # Tolerate the AI extension erroring on the tls-passthrough gateway's L4
             # listener (it tries to splice an HTTP filter into a TCP chain with no
@@ -676,8 +678,9 @@ apps:
                   - Cluster
                   - Route
             service:
-              host: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
-              port: 1063
+              fqdn:
+                hostname: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
+                port: 1063
   envoy-gateway-config:
     helmParameters:
       - name: domain
@@ -704,24 +707,20 @@ apps:
           cluster-bloom/first-node: "true"
   envoy-ai-gateway-crds:
     namespace: envoy-ai-gateway-system
-    path: envoy-ai-gateway-crds/v1.0.0
+    path: envoy-ai-gateway-crds/v1.3.0
     syncWave: -10
   envoy-ai-gateway:
     namespace: envoy-ai-gateway-system
-    path: envoy-ai-gateway/v1.0.0
+    path: envoy-ai-gateway/v1.3.0
     syncWave: -5
+    # Let the chart generate the file ID seed once. Argo CD keeps the live seed on sync.
+    ignoreDifferences:
+      - kind: Secret
+        name: ai-gateway-controller-file-id-encryption
+        jsonPointers:
+          - /data/seed
     valuesObject:
-      # TEMP: v1.0.0's controller crashes its gateway reconcile when the Gateway
-      # lives in the Envoy Gateway namespace (envoy-gateway-system) with
-      # "found gateway-labeled objects in multiple namespaces", which blocks
-      # extproc filter-config generation and prevents the ai-gateway proxy from
-      # rolling. Fixed upstream by https://github.com/envoyproxy/ai-gateway/pull/2304
-      # (dedup candidate namespaces in getObjectsForGateway), not yet in a release.
-      # Pin controller + extProc to a main build that includes it (v1.0.0 + 11
-      # commits). Remove this override once a release past v1.0.0 ships #2304.
       controller:
-        image:
-          tag: 8007dfd481f7d1225bcaf9d059cb15b61d4d28e0
         mcp:
           sessionEncryption:
             seed: "cluster-forge-default-seed-override-in-production"
@@ -746,9 +745,6 @@ apps:
           # ahead of this app at -5.
           certManager:
             enable: true
-      extProc:
-        image:
-          tag: 8007dfd481f7d1225bcaf9d059cb15b61d4d28e0
   # Optional, opt-in: the envoyproxy/ratelimit binary + Redis that AI Gateway's
   # QuotaPolicy needs in order to enforce anything. Declared here so it can be
   # referenced, but deliberately left out of every values_small/medium/large.yaml
@@ -761,7 +757,7 @@ apps:
     syncWave: -4
   inference-extension-crds:
     namespace: envoy-ai-gateway-system
-    path: inference-extension-crds/v1.5.0
+    path: inference-extension-crds/v1.6.2
     syncWave: -10
   kserve:
     namespace: kserve-system

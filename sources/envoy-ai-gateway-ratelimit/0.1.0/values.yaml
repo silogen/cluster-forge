@@ -10,10 +10,10 @@ ratelimit:
   replicas: 1
   image:
     repository: envoyproxy/ratelimit
-    # Tracks the envoy-ai-gateway controller pin
-    # (root/values.yaml apps.envoy-ai-gateway.valuesObject.controller.image.tag)
-    # -- bump together. Both images need ociRegistry mirroring.
-    tag: 60d8e81b
+    # The image AI Gateway v1.3.0 CI tests QuotaPolicy with; it supports the
+    # WEEK, MONTH and YEAR units. Bump with the envoy-ai-gateway chart
+    # (root/values.yaml apps.envoy-ai-gateway.path). Needs ociRegistry mirroring.
+    tag: 63c7e9cc
   logLevel: info
   resources:
     requests:
