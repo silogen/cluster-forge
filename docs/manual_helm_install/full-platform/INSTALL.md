@@ -253,12 +253,11 @@ this repository. The chart creates the `AIMClusterModelSource` objects. The
 engine then runs one job for each image, reads the model metadata, and creates
 an `AIMClusterModel` and its profiles.
 
-Set `AIM_HARDWARE_FAMILY` to one of `instinct`, `radeon` or `epyc` before
-you run `aim-catalog.sh`. Combining these profiles creates duplicate
-`AIMClusterModelSource/aim-base-models` resources.
+Set `AIM_HARDWARE_FAMILY` to one or more of `instinct`, `radeon` and `epyc`
+before you run `aim-catalog.sh`. Separate the names with commas.
 
 ```bash
-export AIM_HARDWARE_FAMILY=radeon
+export AIM_HARDWARE_FAMILY=radeon,epyc
 ```
 
 Leave the variable unset for Instinct models and base images for all three

@@ -47,18 +47,17 @@ cluster-bloom sets from `AIM_HARDWARE_FAMILY`.
 
 | `hardwareFamilies` | Template | Result |
 |--------------------|----------|--------|
-| One family (`instinct`, `epyc` or `radeon`) | `templates/profiles.yaml` | Models and bases for that family. Only `instinct` includes `amd-aim-instinct-2026.9.0`. |
+| One or more of `instinct`, `epyc` and `radeon` | `templates/profiles.yaml` | Models and bases for each selected family. Only `instinct` includes `amd-aim-instinct-2026.9.0`. |
 | `cpu` | `templates/profiles.yaml` | Placeholder. No sources. |
 | Empty list (`[]`, chart default) | `templates/unfiltered.yaml` and the shared Instinct block in `templates/profiles.yaml` | Instinct models and base images for all three families. |
 
 `AIM_HARDWARE_FAMILY` has no default. cluster-bloom injects `hardwareFamilies`
 only when the install sets it, so an install that leaves it unset takes the
-**unfiltered** path. Select only one family in `bloom.yaml`. Each of
-`instinct`, `epyc` and `radeon` renders `AIMClusterModelSource/aim-base-models`,
-so a combination creates duplicate resources.
+**unfiltered** path. To select more than one family in `bloom.yaml`, separate
+the names with commas.
 
 ```yaml
-AIM_HARDWARE_FAMILY: "instinct"
+AIM_HARDWARE_FAMILY: "epyc,instinct"
 ```
 
 Clearing `hardwareFamilies` to `[]` in Gitea on an existing cluster switches it

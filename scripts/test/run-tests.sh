@@ -28,6 +28,8 @@ scripts/ai-gateway-webhook-health.sh --not-a-flag >/dev/null 2>&1 || unknown_arg
 [[ "${unknown_arg_status}" -eq 2 ]] || fail "ai-gateway-webhook-health.sh unknown arg should exit 2"
 pass "ai-gateway-webhook-health.sh rejects unknown flags"
 
+bash scripts/test/aim-catalog-test.sh
+
 rendered="$(mktemp)"
 trap 'rm -f "${rendered}"' EXIT
 

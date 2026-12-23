@@ -206,5 +206,5 @@ before you run a script.
 | `KSERVE_ATTEMPTS` | `3` | How many times to install KServe. Its webhook is not ready on the first attempt. |
 | `ENVOY_GATEWAY_ATTEMPTS` | `4` | How many times to install the Envoy Gateway. |
 | `KUBECTL_TIMEOUT` | `180s` | Timeout for each delete in `uninstall.sh`. |
-| `AIM_HARDWARE_FAMILY` | empty | Select one [catalog profile](../sources/aim-cluster-model-source/README.md#hardwarefamilies): `epyc`, `instinct` or `radeon`. Empty installs the unfiltered catalog. The `cpu` placeholder installs no sources. |
+| `AIM_HARDWARE_FAMILY` | empty | Comma-separated [catalog profiles](../sources/aim-cluster-model-source/README.md#hardwarefamilies): `epyc`, `instinct` and `radeon`. Empty installs the unfiltered catalog. The `cpu` placeholder installs no sources. |
 | `AIM_CATALOG_TIMEOUT_SECONDS` | `900` | How long to wait for the first AIMClusterModel to become Ready. |

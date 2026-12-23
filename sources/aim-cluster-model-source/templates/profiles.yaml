@@ -1,5 +1,11 @@
 {{- $families := include "aim.hardwareFamilies" . | fromJsonArray }}
-{{- if has "instinct" $families }}
+{{- $baseFamilies := list }}
+{{- range $family := list "instinct" "epyc" "radeon" }}
+{{- if has $family $families }}
+{{- $baseFamilies = append $baseFamilies $family }}
+{{- end }}
+{{- end }}
+{{- if $baseFamilies }}
 # Copyright © Advanced Micro Devices, Inc., or its affiliates.
 #
 # SPDX-License-Identifier: MIT
@@ -9,6 +15,7 @@ metadata:
   name: aim-base-models
 spec:
   images:
+  {{- if has "instinct" $families }}
   - amdenterpriseai/aim-base:0.11
   - amdenterpriseai/aim-base:0.12
   - amdenterpriseai/aim-base:0.13
@@ -19,9 +26,20 @@ spec:
   - amdenterpriseai/aim-base:2026.15
   - amdenterpriseai/aim-base:2026.16
   - amdenterpriseai/aim-base:2026.22
-  maxModels: 10
+  {{- end }}
+  {{- if has "epyc" $families }}
+  - amdenterpriseai/aim-epyc-base:0.11
+  - amdenterpriseai/aim-epyc-base:0.13
+  {{- end }}
+  {{- if has "radeon" $families }}
+  - amdenterpriseai/aim-radeon-base:0.12
+  {{- end }}
+  # Room for 10 base images of each selected family.
+  maxModels: {{ mul 10 (len $baseFamilies) }}
   registry: docker.io
   syncInterval: 1h
+{{- end }}
+{{- if has "instinct" $families }}
 ---
 apiVersion: aim.eai.amd.com/v1alpha1
 kind: AIMClusterModelSource
@@ -212,18 +230,6 @@ spec:
 apiVersion: aim.eai.amd.com/v1alpha1
 kind: AIMClusterModelSource
 metadata:
-  name: aim-base-models
-spec:
-  images:
-  - amdenterpriseai/aim-epyc-base:0.11
-  - amdenterpriseai/aim-epyc-base:0.13
-  maxModels: 10
-  registry: docker.io
-  syncInterval: 1h
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
   name: amd-aim-epyc-0.11.0
 spec:
   filters:
@@ -309,17 +315,6 @@ spec:
 ### CPU Family placeholder
 {{- end }}
 {{- if has "radeon" $families }}
----
-apiVersion: aim.eai.amd.com/v1alpha1
-kind: AIMClusterModelSource
-metadata:
-  name: aim-base-models
-spec:
-  images:
-  - amdenterpriseai/aim-radeon-base:0.12
-  maxModels: 10
-  registry: docker.io
-  syncInterval: 1h
 ---
 apiVersion: aim.eai.amd.com/v1alpha1
 kind: AIMClusterModelSource

@@ -14,14 +14,14 @@ The default `[]` renders `templates/unfiltered.yaml` and the shared Instinct
 block in `templates/profiles.yaml`. It includes Instinct models and base
 images for Instinct, EPYC and Radeon. It does not include EPYC or Radeon models.
 
-For a family profile, select **one** family. The chart accepts a list or a
-comma-separated string, but each of `epyc`, `instinct` and `radeon` renders
-its own `AIMClusterModelSource/aim-base-models`. Combining them creates
-duplicate resources.
+For family profiles, select one or more families as a list or a
+comma-separated string. `AIMClusterModelSource/aim-base-models` contains the
+base images of each selected family.
 
 ```yaml
 hardwareFamilies:
   - epyc
+  - instinct
 ```
 
 | Family | Example model source | Base image |
