@@ -16,6 +16,23 @@ root `global` keys, install scripts, and platform gate helpers.
 
 Defined in `root/values.yaml` under `apps.<app>.helmParameters`.
 
+## AIM Engine operator start
+
+`syncWave` sets only the order in which the root application creates the
+Applications. It does not wait for an Application. The
+`aim-engine-wait-for-crds` policy in `kyverno-policies-base` thus adds an
+init container to the `aim-engine` operator pod. The operator starts when
+API discovery lists each required resource. Until then, the operator pod of
+the previous version continues to run.
+
+Set the values under
+`apps.kyverno-policies-base.valuesObject.aimEngine.waitForApiResources`.
+
+| Value | Default | Purpose |
+|-------|---------|---------|
+| `required` | The `v1alpha2` resources of AIM Engine 0.2.8 | Entries of the form `<group>/<version>/<resource>`. Update the list when the `aim-engine` chart version changes. An empty list removes the policy. |
+| `image` | `ghcr.io/silogen/cluster-tool:latest` | Image that has `bash`, `curl` and `jq`. |
+
 ## AIRM image repository
 
 Leave `AIRM_IMAGE_REPOSITORY` unset for the standard cluster-bloom install.
@@ -38,7 +55,8 @@ images, pull secrets and project grants for AIWB and AI Gateway Discovery.
 
 The release selects chart versions. Some images use mutable tags:
 
-- Gitea and OpenBao jobs use `ghcr.io/silogen/cluster-tool:latest`.
+- Gitea and OpenBao jobs, and the init container of the `aim-engine` operator,
+  use `ghcr.io/silogen/cluster-tool:latest`.
 - Gitea and OpenTelemetry Operator Helm tests use `docker.io/library/busybox:latest`.
 - The GPU device plugin and node labeller use `docker.io/rocm/k8s-device-plugin`
   with tags `latest` and `labeller-latest`, respectively.

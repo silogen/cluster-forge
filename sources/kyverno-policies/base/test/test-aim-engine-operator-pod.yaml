@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-aim-engine-operator-pod
+  namespace: aim-system
+  labels:
+    app.kubernetes.io/name: aim-engine
+    control-plane: controller-manager
+spec:
+  serviceAccountName: aim-engine-controller-manager
+  containers:
+    - name: manager
+      image: amdenterpriseai/aim-engine:v0.2.8

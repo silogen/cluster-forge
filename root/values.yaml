@@ -42,6 +42,8 @@ apps:
         value: "{{ .Values.global.aiGateway.bodyAuthMaxRequestBytes | int64 }}"
   aim-engine:
     repoURL: "{{ .Values.ociRegistry.dockerHub }}"
+    # The operator pod starts when the API server serves the resources in
+    # aimEngine.waitForApiResources.required of sources/kyverno-policies/base/values.yaml.
     repoVersion: "0.2.8"
     chart: "aim-engine-chart"
     namespace: aim-system
@@ -62,7 +64,8 @@ apps:
     repoVersion: "0.2.8"
     chart: "aim-engine-crds-chart"
     namespace: aim-system
-    syncWave: 0
+    # Before aim-cluster-model-source and aim-engine, which use these CRDs.
+    syncWave: -30
   aim-cluster-model-source:
     namespace: kaiwo-system
     path: aim-cluster-model-source

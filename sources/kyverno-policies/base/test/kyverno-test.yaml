@@ -10,6 +10,8 @@ resources:
 - test-modelcache-job.yaml
 - test-regular-job.yaml
 - test-pod-with-pvc-annotation.yaml
+- test-aim-engine-operator-pod.yaml
+- test-aim-system-other-pod.yaml
 results:
 # Test dynamic PVC creation policy
 - policy: dynamic-pvc-creation
@@ -43,4 +45,20 @@ results:
   kind: Job
   resources:
   - test-regular-job
+  result: skip
+# Test the wait for the AIM Engine CRDs. The patched Pod holds the init
+# container script. After a change to the script, make the file again with
+# `kyverno apply policy.yaml --resource test-aim-engine-operator-pod.yaml -o <directory>`.
+- policy: aim-engine-wait-for-crds
+  rule: add-wait-for-api-resources
+  kind: Pod
+  resources:
+  - aim-system/test-aim-engine-operator-pod
+  patchedResources: patched-aim-engine-operator-pod.yaml
+  result: pass
+- policy: aim-engine-wait-for-crds
+  rule: add-wait-for-api-resources
+  kind: Pod
+  resources:
+  - aim-system/test-aim-system-other-pod
   result: skip
