@@ -16,6 +16,33 @@ root `global` keys, install scripts, and platform gate helpers.
 
 Defined in `root/values.yaml` under `apps.<app>.helmParameters`.
 
+## Waiting for CRDs
+
+The Argo CD configuration has no health check for `Application`, so
+`syncWave` sets only the order in which the root application creates the
+Applications. `apps.<app>.waitForCrds` holds each sync of an application
+until a different Application has installed its CRDs. `aim-engine` waits for
+`aim-engine-crds`.
+
+| Key | Default | Purpose |
+|-----|---------|---------|
+| `application` | none, required | Application that installs the CRDs. The wait is rendered only when this Application is in `enabledApps`. |
+| `applicationNamespace` | `argocd` | Namespace of that Application. |
+| `image` | `ghcr.io/silogen/cluster-tool:latest` | Image that has `bash`, `kubectl` and `jq`. |
+| `timeoutSeconds` | `600` | Time that one sync attempt waits. Argo CD then tries the sync again. |
+
+The application must set `repoURL`. The root chart adds
+`sources/wait-for-crds` as a second source. Its PreSync Job passes when all
+of these conditions are true:
+
+- The Application is `Synced` and `Healthy` for the source in its `spec`.
+- Each CRD that the Application owns is `Established`, has accepted names,
+  and is not terminating.
+- API discovery lists each served version of each CRD.
+
+To remove the wait, set `apps.<app>.waitForCrds` to `null` in the
+`cluster-values` overlay.
+
 ## AIRM image repository
 
 Leave `AIRM_IMAGE_REPOSITORY` unset for the standard cluster-bloom install.
@@ -38,7 +65,7 @@ images, pull secrets and project grants for AIWB and AI Gateway Discovery.
 
 The release selects chart versions. Some images use mutable tags:
 
-- Gitea and OpenBao jobs use `ghcr.io/silogen/cluster-tool:latest`.
+- Gitea, OpenBao and `wait-for-crds` jobs use `ghcr.io/silogen/cluster-tool:latest`.
 - Gitea and OpenTelemetry Operator Helm tests use `docker.io/library/busybox:latest`.
 - The GPU device plugin and node labeller use `docker.io/rocm/k8s-device-plugin`
   with tags `latest` and `labeller-latest`, respectively.

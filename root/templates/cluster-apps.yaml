@@ -9,7 +9,17 @@
 {{- if .repoURL }}
 {{- $renderedRepoURL = tpl .repoURL $root }}
 {{- end }}
-{{- $useMultiSource := and .repoURL .valuesFiles }}
+{{- /* Without the Application that installs the CRDs, the wait cannot pass. */}}
+{{- $waitForCrds := dict }}
+{{- with .waitForCrds }}
+{{- if has .application $root.Values.enabledApps }}
+{{- $waitForCrds = . }}
+{{- end }}
+{{- end }}
+{{- if and $waitForCrds (not .repoURL) }}
+{{- fail (printf "apps.%s.waitForCrds needs repoURL" $name) }}
+{{- end }}
+{{- $useMultiSource := or (and .repoURL .valuesFiles) $waitForCrds }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -50,6 +60,9 @@ spec:
           - {{ .valuesFiles }}
         {{- end }}
         {{- end }}
+        {{- else if .valuesFile }}
+        valueFiles:
+          - {{ .valuesFile }}
         {{- end }}
         {{- if .valuesObject }}
         values: |
@@ -62,10 +75,21 @@ spec:
             value: {{ include "common.tplvalues.render" ( dict "value" $parameter.value "context" $) | quote }}
         {{- end }}
         {{- end }}
+    {{- if .valuesFiles }}
     # Secondary source: cluster-forge repo for values files
     - repoURL: {{ $clusterForgeRepoUrl }}
       targetRevision: {{ $clusterForgeTargetRevision | quote }}
       ref: values
+    {{- end }}
+    {{- with $waitForCrds }}
+    # PreSync hook that holds the sync until the CRDs are served
+    - repoURL: {{ $clusterForgeRepoUrl }}
+      targetRevision: {{ $clusterForgeTargetRevision | quote }}
+      path: sources/wait-for-crds
+      helm:
+        values: |
+        {{ . | toYaml | nindent 10 }}
+    {{- end }}
   {{- else }}
   source:
     repoURL: {{ $renderedRepoURL | default $clusterForgeRepoUrl }}

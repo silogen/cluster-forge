@@ -47,6 +47,9 @@ apps:
     namespace: aim-system
     valuesFile: values.yaml
     syncWave: 0
+    # Each sync waits until this Application is synced and its CRDs are served.
+    waitForCrds:
+      application: aim-engine-crds
     helmParameters:
       - name: manager.image.repository
         value: amdenterpriseai/aim-engine
@@ -62,7 +65,8 @@ apps:
     repoVersion: "0.2.8"
     chart: "aim-engine-crds-chart"
     namespace: aim-system
-    syncWave: 0
+    # Before aim-cluster-model-source and aim-engine, which use these CRDs.
+    syncWave: -30
   aim-cluster-model-source:
     namespace: kaiwo-system
     path: aim-cluster-model-source
