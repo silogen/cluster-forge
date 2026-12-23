@@ -64,8 +64,8 @@ spec:
                   - name: wait-for-api-resources
                     mountPath: /var/run/secrets/wait-for-api-resources
                     readOnly: true
-            # Kubernetes does not add its token volume to a container that a
-            # webhook adds.
+            # A token for the init container only. The wait then does not use
+            # the token settings of the operator pod.
             volumes:
               - name: wait-for-api-resources
                 projected:
