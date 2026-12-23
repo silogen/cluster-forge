@@ -35,9 +35,10 @@ The application must set `repoURL`. The root chart adds
 `sources/wait-for-crds` as a second source. Its PreSync Job passes when all
 of these conditions are true:
 
-- The Application is `Synced` and `Healthy` for the source in its `spec`.
-- Each CRD that the Application owns is `Established`, has accepted names,
-  and is not terminating.
+- The Application is `Synced` and `Healthy` for the source in its `spec`, or
+  its last sync of that source succeeded after the last comparison.
+- Each CRD in that source is `Established`, has accepted names, and is not
+  terminating.
 - API discovery lists each served version of each CRD.
 
 To remove the wait, set `apps.<app>.waitForCrds` to `null` in the

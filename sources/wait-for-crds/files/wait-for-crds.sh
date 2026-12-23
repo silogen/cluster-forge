@@ -23,15 +23,21 @@ application_synced() {
     reason="$(<"${errors}")"
     return 1
   fi
+  # Argo CD can compare an Application some minutes after its sync. A sync of
+  # the source in spec that is newer than the comparison is then the proof.
   # comparedTo is the source that Argo CD compared last. Until it equals spec,
   # the sync status and the health describe the previous source.
   if ! reason="$(jq -r '
-      if (if .spec.sources then .spec.sources != .status.sync.comparedTo.sources
-          else .spec.source != .status.sync.comparedTo.source end)
-      then "status is for a previous source"
-      elif .status.sync.status != "Synced" then "sync status is \(.status.sync.status)"
-      elif .status.health.status != "Healthy" then "health is \(.status.health.status)"
-      else empty end' <<<"${application}")"; then
+      def sources_of($status): if .spec.sources then $status.sources else $status.source end;
+      sources_of(.spec) as $wanted
+      | if .status.operationState.phase == "Succeeded"
+          and sources_of(.status.operationState.syncResult // {}) == $wanted
+          and (.status.operationState.finishedAt // "") > (.status.reconciledAt // "")
+        then empty
+        elif sources_of(.status.sync.comparedTo // {}) != $wanted then "status is for a previous source"
+        elif .status.sync.status != "Synced" then "sync status is \(.status.sync.status)"
+        elif .status.health.status != "Healthy" then "health is \(.status.health.status)"
+        else empty end' <<<"${application}")"; then
     reason="cannot parse the Application"
     return 1
   fi
@@ -40,8 +46,10 @@ application_synced() {
 
 crds_served() {
   local names crds group_versions group_version served
+  # requiresPruning marks a CRD that is not in the source and that Argo CD deletes.
   if ! names="$(jq -r '.status.resources[]?
       | select(.group == "apiextensions.k8s.io" and .kind == "CustomResourceDefinition")
+      | select(.requiresPruning != true)
       | .name' <<<"${application}")" || [[ -z "${names}" ]]; then
     reason="it owns no CustomResourceDefinition"
     return 1

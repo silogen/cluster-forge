@@ -30,6 +30,16 @@ kubectl() {
       return 2
       ;;
   esac
+  if [[ "${file}" == crds.json && -f "${FIXTURES}/${file}" ]]; then
+    local name
+    for name in "${@:3:$#-4}"; do
+      jq -e --arg name "${name}" 'any((.items // [.])[]; .metadata.name == $name)' \
+        "${FIXTURES}/${file}" >/dev/null || {
+        echo "Error from server (NotFound): customresourcedefinitions \"${name}\" not found" >&2
+        return 1
+      }
+    done
+  fi
   if [[ -f "${FIXTURES}/${file}.first" ]]; then
     cat "${FIXTURES}/${file}.first"
     rm "${FIXTURES}/${file}.first"
@@ -176,6 +186,54 @@ new_case one-crd
 edit application.json '.status.resources |= .[:1]'
 edit crds.json '.items[0]'
 expect_ready "passes for an Application that owns one CRD"
+
+new_case pruned-crd
+edit application.json '.status.resources += [{"group": "apiextensions.k8s.io",
+  "kind": "CustomResourceDefinition", "name": "aimservicetemplates.aim.eai.amd.com", "requiresPruning": true}]'
+expect_ready "ignores a CRD that the Application removes"
+
+new_case missing-crd
+edit application.json '.status.resources += [{"group": "apiextensions.k8s.io",
+  "kind": "CustomResourceDefinition", "name": "aimprofiles.aim.eai.amd.com"}]'
+expect_blocked "blocks when a CRD of the Application does not exist" "aimprofiles.aim.eai.amd.com"
+
+# Argo CD compared the Application before the sync, and not yet after it.
+stale_comparison='
+  .status.sync.status = "OutOfSync"
+  | .status.reconciledAt = "2026-12-23T09:29:50Z"
+  | .status.operationState = {"phase": "Succeeded", "finishedAt": "2026-12-23T09:29:51Z",
+      "syncResult": {"source": .spec.source}}'
+
+new_case sync-after-comparison
+edit application.json "${stale_comparison}"
+expect_ready "passes when the sync of the current source is newer than the comparison"
+
+new_case sync-after-comparison-no-crd
+edit application.json "${stale_comparison}"
+edit crds.json '.items[1].status.conditions[1].status = "False"'
+expect_blocked "blocks after a newer sync while a CRD is not established" "aimservices.aim.eai.amd.com"
+
+new_case sync-of-previous-source
+edit application.json "${stale_comparison}"' | .spec.source.targetRevision = "0.2.9"'
+expect_blocked "blocks when the newer sync was for a previous source" "previous source"
+
+new_case comparison-after-sync
+edit application.json "${stale_comparison}"' | .status.reconciledAt = "2026-12-23T09:34:33Z"'
+expect_blocked "blocks when the comparison is newer than the sync" "OutOfSync"
+
+new_case sync-running
+edit application.json "${stale_comparison}"' | .status.operationState = {"phase": "Running"}'
+expect_blocked "blocks while a sync runs" "OutOfSync"
+
+new_case multi-source-sync-after-comparison
+edit application.json '
+  .spec = {"sources": [{"repoURL": "a", "targetRevision": "2"}, {"repoURL": "b", "ref": "values"}]}
+  | .status.sync = {"status": "OutOfSync",
+      "comparedTo": {"source": {"repoURL": ""}, "sources": [{"repoURL": "a", "targetRevision": "1"}]}}
+  | .status.reconciledAt = "2026-12-23T09:29:50Z"
+  | .status.operationState = {"phase": "Succeeded", "finishedAt": "2026-12-23T09:29:51Z",
+      "syncResult": {"source": {"repoURL": ""}, "sources": .spec.sources}}'
+expect_ready "passes for a multi-source Application with a newer sync"
 
 new_case multi-source
 edit application.json '
