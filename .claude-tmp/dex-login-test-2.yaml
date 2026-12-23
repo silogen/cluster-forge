@@ -1,0 +1,56 @@
+# Test Job: devuser gets a token from Dex with the password grant, then calls
+# the AIWB API with and without the token. Secrets stay inside the cluster.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dex-login-test-2
+  namespace: aiwb
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: test
+          image: curlimages/curl:8.11.1
+          env:
+            - name: DOMAIN
+              value: 129.153.169.75.nip.io
+            - name: CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: aiwb-ui-keycloak-secret
+                  key: value
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: aiwb-user-credentials
+                  key: USER_PASSWORD
+          command:
+            - sh
+            - -c
+            - |
+              DEX=http://dex.dex.svc.cluster.local:5556
+              API=http://aiwb-api.aiwb.svc.cluster.local:8080
+              echo "== discovery issuer"
+              curl -s $DEX/.well-known/openid-configuration | tr ',' '\n' | grep '"issuer"'
+              echo "== password grant"
+              RESP=$(curl -s -u "aiwb:$CLIENT_SECRET" $DEX/token \
+                --data-urlencode grant_type=password \
+                --data-urlencode "username=devuser@$DOMAIN" \
+                --data-urlencode "password=$PASSWORD" \
+                --data-urlencode "scope=openid email profile")
+              TOKEN=$(echo "$RESP" | tr ',' '\n' | grep '"access_token"' | cut -d'"' -f4)
+              if [ -z "$TOKEN" ]; then echo "NO TOKEN: $RESP" | cut -c1-300; exit 1; fi
+              echo "got access token, length ${#TOKEN}"
+              echo "== token claims"
+              P=$(echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+'); while [ $(( ${#P} % 4 )) -ne 0 ]; do P="$P="; done
+              echo "$P" | base64 -d 2>/dev/null | tr ',' '\n' | grep -E '"(iss|aud|email|name|groups)"'
+              echo
+              echo "== API calls"
+              for path in /v1/health /v1/projects /v1/projects/workbench/datasets /v1/projects/workbench/inference; do
+                printf '%s  no-token=%s  ' "$path" "$(curl -s -o /dev/null -w '%{http_code}' $API$path)"
+                BODY=$(curl -s -w ' HTTP=%{http_code}' -H "Authorization: Bearer $TOKEN" $API$path)
+                echo "with-token: $(echo "$BODY" | cut -c1-220)"
+              done

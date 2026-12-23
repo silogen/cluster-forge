@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gpuaas
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gpuaas.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "gpuaas.selector" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

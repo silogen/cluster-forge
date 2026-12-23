@@ -37,6 +37,14 @@ dex:
         secretKeyRef:
           name: dex-credentials
           key: client-secret
+  # More users: each key of the dex-users Secret becomes an environment
+  # variable, and a staticPasswords entry of the profile names it in
+  # hashFromEnv. The Secret is optional, so Dex starts without it. See "Add a
+  # Dex user" in the README.
+  envFrom:
+    - secretRef:
+        name: dex-users
+        optional: true
   httpRoute:
     enabled: true
     parentRefs:
