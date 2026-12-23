@@ -53,73 +53,56 @@ if grep -E '^[[:space:]]+caBundle:' "${rendered}" >/dev/null; then
 fi
 pass "envoy-ai-gateway cert-manager webhook path renders Certificate, Issuer, and inject-ca-from"
 
-bash scripts/test/wait-for-crds-test.sh
+bash scripts/test/wait-for-api-resources-test.sh
 
-# app_field <rendered root chart> <Application> <yq expression>
-app_field() {
-  yq -N "select(.kind == \"Application\" and .metadata.name == \"$2\") | $3" "$1"
+# sync_wave <rendered root chart> <Application>
+sync_wave() {
+  yq -N "select(.kind == \"Application\" and .metadata.name == \"$2\")
+    | .metadata.annotations.\"argocd.argoproj.io/sync-wave\"" "$1"
 }
 
 for size in small medium large; do
   helm template root ./root -f root/values.yaml -f "root/values_${size}.yaml" > "${rendered}"
-
-  crds_wave="$(app_field "${rendered}" aim-engine-crds '.metadata.annotations."argocd.argoproj.io/sync-wave"')"
+  crds_wave="$(sync_wave "${rendered}" aim-engine-crds)"
   for consumer in aim-engine aim-cluster-model-source; do
-    consumer_wave="$(app_field "${rendered}" "${consumer}" '.metadata.annotations."argocd.argoproj.io/sync-wave"')"
+    consumer_wave="$(sync_wave "${rendered}" "${consumer}")"
     [[ "${crds_wave}" -lt "${consumer_wave}" ]] \
       || fail "${size}: aim-engine-crds wave ${crds_wave} must be before ${consumer} wave ${consumer_wave}"
   done
-
-  gate="$(app_field "${rendered}" aim-engine '.spec.sources[] | select(.path == "sources/wait-for-crds")')"
-  [[ "$(yq '.helm.values | from_yaml | .application' <<<"${gate}")" == "aim-engine-crds" ]] \
-    || fail "${size}: aim-engine must wait for the aim-engine-crds Application"
-  [[ "$(yq '.repoURL + " " + .targetRevision' <<<"${gate}")" \
-    == "$(app_field "${rendered}" aim-cluster-model-source '.spec.source.repoURL + " " + .spec.source.targetRevision')" ]] \
-    || fail "${size}: the wait-for-crds source must come from the cluster-forge repository"
-
-  [[ "$(app_field "${rendered}" aim-engine '.spec.sources[0].chart + " " + .spec.sources[0].helm.valueFiles[0]')" \
-    == "aim-engine-chart values.yaml" ]] \
-    || fail "${size}: aim-engine must keep its chart and its values file"
-  [[ "$(app_field "${rendered}" aim-engine '.spec.sources[0].helm.parameters | length')" -gt 0 ]] \
-    || fail "${size}: aim-engine must keep its helm parameters"
-  [[ "$(app_field "${rendered}" aim-engine '.spec.source')" == "null" ]] \
-    || fail "${size}: aim-engine must not set source and sources together"
-  pass "${size}: aim-engine waits for the CRDs that aim-engine-crds installs"
+  policies_wave="$(sync_wave "${rendered}" kyverno-policies-base)"
+  [[ "${policies_wave}" -lt "$(sync_wave "${rendered}" aim-engine)" ]] \
+    || fail "${size}: kyverno-policies-base must be before aim-engine"
+  pass "${size}: the AIM Engine CRDs and the policies are before the operator"
 done
 
-helm template root ./root -f root/values.yaml -f root/values_small.yaml \
-  --set-json 'enabledApps=["aim-engine"]' > "${rendered}"
-[[ "$(app_field "${rendered}" aim-engine '.spec.sources')" == "null" ]] \
-  || fail "aim-engine must not wait for an Application that is not enabled"
-[[ "$(app_field "${rendered}" aim-engine '.spec.source.chart')" == "aim-engine-chart" ]] \
-  || fail "aim-engine without the CRD Application must keep a single source"
-pass "aim-engine has no wait when aim-engine-crds is not enabled"
+# wait_policy <yq expression> : a field of the rendered aim-engine-wait-for-crds policy.
+wait_policy() {
+  yq -N "select(.kind == \"ClusterPolicy\" and .metadata.name == \"aim-engine-wait-for-crds\") | $1" "${rendered}"
+}
 
-if helm template root ./root -f root/values.yaml -f root/values_small.yaml \
-  --set-json 'apps.aim-cluster-model-source.waitForCrds={"application":"aim-engine-crds"}' >/dev/null 2>&1; then
-  fail "waitForCrds on an app without repoURL must fail the render"
-fi
-pass "waitForCrds on an app without repoURL fails the render"
+helm template policies sources/kyverno-policies/base > "${rendered}"
+init='.spec.rules[0].mutate.patchStrategicMerge.spec.initContainers[0]'
+[[ "$(wait_policy '.metadata.annotations."pod-policies.kyverno.io/autogen-controllers"')" == "none" ]] \
+  || fail "the wait policy must change only the Pod, not the Deployment"
+[[ "$(wait_policy '.spec.rules[0].match.any[0].resources.kinds | join(",")')" == "Pod" ]] \
+  || fail "the wait policy must match only Pods"
+[[ "$(wait_policy "${init}.command[2]")" == "$(<sources/kyverno-policies/base/files/wait-for-api-resources.sh)" ]] \
+  || fail "the init container must run the tested script"
+required="$(wait_policy "${init}.env[] | select(.name == \"REQUIRED_API_RESOURCES\") | .value")"
+[[ "$(wc -w <<<"${required}")" -eq "$(yq '.aimEngine.waitForApiResources.required | length' \
+  sources/kyverno-policies/base/values.yaml)" ]] || fail "the init container must get each required resource"
+for entry in ${required}; do
+  [[ "${entry}" =~ ^[a-z0-9.-]+/v[a-z0-9]+/[a-z0-9]+$ ]] || fail "bad required resource: ${entry}"
+done
+token_volume="$(wait_policy "${init}.volumeMounts[0].name")"
+[[ "$(wait_policy ".spec.rules[0].mutate.patchStrategicMerge.spec.volumes[] | select(.name == \"${token_volume}\")
+  | .projected.sources[0].serviceAccountToken.path")" == "token" ]] \
+  || fail "the init container must mount a service account token"
+pass "the wait policy adds an init container that has the script, the resources and a token"
 
-helm template aim-engine sources/wait-for-crds --namespace aim-system \
-  --set application=aim-engine-crds > "${rendered}"
-[[ "$(yq -N 'select(.metadata.annotations."argocd.argoproj.io/hook" != "PreSync") | .kind' "${rendered}")" == "" ]] \
-  || fail "wait-for-crds must render only PreSync hooks"
-job_account="$(yq -N 'select(.kind == "Job") | .spec.template.spec.serviceAccountName' "${rendered}")"
-[[ "$(yq -N 'select(.kind == "ServiceAccount") | .metadata.name' "${rendered}")" == "${job_account}" ]] \
-  || fail "the wait-for-crds Job must use the ServiceAccount of the chart"
-[[ "$(yq -N 'select(.kind == "Role") | .rules[0].resourceNames[0]' "${rendered}")" == "aim-engine-crds" ]] \
-  || fail "the wait-for-crds Role must name only the Application that it reads"
-[[ "$(yq -N 'select(.kind == "Role" or .kind == "RoleBinding") | .metadata.namespace' "${rendered}" | sort -u)" == "argocd" ]] \
-  || fail "the wait-for-crds Role must be in the Argo CD namespace"
-[[ "$(yq -N 'select(.kind == "Job") | .spec.template.spec.containers[0].env[] | select(.name == "APPLICATION") | .value' "${rendered}")" \
-  == "aim-engine-crds" ]] || fail "the wait-for-crds Job must get the Application name"
-[[ "$(yq -N 'select(.kind == "ConfigMap") | .data."wait-for-crds.sh"' "${rendered}")" \
-  == "$(<sources/wait-for-crds/files/wait-for-crds.sh)" ]] \
-  || fail "the wait-for-crds ConfigMap must hold the tested script"
-if helm template aim-engine sources/wait-for-crds --namespace aim-system >/dev/null 2>&1; then
-  fail "wait-for-crds must not render without an Application name"
-fi
-pass "wait-for-crds renders PreSync hooks that can read only what they check"
+helm template policies sources/kyverno-policies/base \
+  --set-json 'aimEngine.waitForApiResources.required=[]' > "${rendered}"
+[[ -z "$(wait_policy '.metadata.name')" ]] || fail "an empty list must remove the wait policy"
+pass "an empty list of required resources removes the wait policy"
 
 echo "All script tests passed."

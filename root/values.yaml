@@ -42,14 +42,13 @@ apps:
         value: "{{ .Values.global.aiGateway.bodyAuthMaxRequestBytes | int64 }}"
   aim-engine:
     repoURL: "{{ .Values.ociRegistry.dockerHub }}"
+    # The operator pod starts when the API server serves the resources in
+    # aimEngine.waitForApiResources.required of sources/kyverno-policies/base/values.yaml.
     repoVersion: "0.2.8"
     chart: "aim-engine-chart"
     namespace: aim-system
     valuesFile: values.yaml
     syncWave: 0
-    # Each sync waits until this Application is synced and its CRDs are served.
-    waitForCrds:
-      application: aim-engine-crds
     helmParameters:
       - name: manager.image.repository
         value: amdenterpriseai/aim-engine

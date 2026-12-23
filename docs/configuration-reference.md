@@ -16,33 +16,22 @@ root `global` keys, install scripts, and platform gate helpers.
 
 Defined in `root/values.yaml` under `apps.<app>.helmParameters`.
 
-## Waiting for CRDs
+## AIM Engine operator start
 
-The Argo CD configuration has no health check for `Application`, so
 `syncWave` sets only the order in which the root application creates the
-Applications. `apps.<app>.waitForCrds` holds each sync of an application
-until a different Application has installed its CRDs. `aim-engine` waits for
-`aim-engine-crds`.
+Applications. It does not wait for an Application. The
+`aim-engine-wait-for-crds` policy in `kyverno-policies-base` thus adds an
+init container to the `aim-engine` operator pod. The operator starts when
+API discovery lists each required resource. Until then, the operator pod of
+the previous version continues to run.
 
-| Key | Default | Purpose |
-|-----|---------|---------|
-| `application` | none, required | Application that installs the CRDs. The wait is rendered only when this Application is in `enabledApps`. |
-| `applicationNamespace` | `argocd` | Namespace of that Application. |
-| `image` | `ghcr.io/silogen/cluster-tool:latest` | Image that has `bash`, `kubectl` and `jq`. |
-| `timeoutSeconds` | `3600` | Time that one sync attempt waits before it fails. Argo CD then tries the sync again after its retry backoff, so a long wait continues sooner. |
+Set the values under
+`apps.kyverno-policies-base.valuesObject.aimEngine.waitForApiResources`.
 
-The application must set `repoURL`. The root chart adds
-`sources/wait-for-crds` as a second source. Its PreSync Job passes when all
-of these conditions are true:
-
-- The Application is `Synced` and `Healthy` for the source in its `spec`, or
-  its last sync of that source succeeded after the last comparison.
-- Each CRD in that source is `Established`, has accepted names, and is not
-  terminating.
-- API discovery lists each served version of each CRD.
-
-To remove the wait, set `apps.<app>.waitForCrds` to `null` in the
-`cluster-values` overlay.
+| Value | Default | Purpose |
+|-------|---------|---------|
+| `required` | The `v1alpha2` resources of AIM Engine 0.2.8 | Entries of the form `<group>/<version>/<resource>`. Update the list when the `aim-engine` chart version changes. An empty list removes the policy. |
+| `image` | `ghcr.io/silogen/cluster-tool:latest` | Image that has `bash`, `curl` and `jq`. |
 
 ## AIRM image repository
 
@@ -66,7 +55,8 @@ images, pull secrets and project grants for AIWB and AI Gateway Discovery.
 
 The release selects chart versions. Some images use mutable tags:
 
-- Gitea, OpenBao and `wait-for-crds` jobs use `ghcr.io/silogen/cluster-tool:latest`.
+- Gitea and OpenBao jobs, and the init container of the `aim-engine` operator,
+  use `ghcr.io/silogen/cluster-tool:latest`.
 - Gitea and OpenTelemetry Operator Helm tests use `docker.io/library/busybox:latest`.
 - The GPU device plugin and node labeller use `docker.io/rocm/k8s-device-plugin`
   with tags `latest` and `labeller-latest`, respectively.

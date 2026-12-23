@@ -1,0 +1,82 @@
+{{- with .Values.aimEngine.waitForApiResources }}
+{{- if .required }}
+# Copyright © Advanced Micro Devices, Inc., or its affiliates.
+#
+# SPDX-License-Identifier: MIT
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: aim-engine-wait-for-crds
+  annotations:
+    # The rule changes the Pod only. A change to the Deployment makes the
+    # aim-engine Application OutOfSync.
+    pod-policies.kyverno.io/autogen-controllers: none
+spec:
+  admission: true
+  background: false
+  rules:
+    - name: add-wait-for-api-resources
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - aim-system
+              operations:
+                - CREATE
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: aim-engine
+                  control-plane: controller-manager
+      mutate:
+        patchStrategicMerge:
+          spec:
+            initContainers:
+              - name: wait-for-api-resources
+                image: {{ .image }}
+                command:
+                  - bash
+                  - -c
+                  - |
+                    {{- $.Files.Get "files/wait-for-api-resources.sh" | nindent 20 }}
+                env:
+                  - name: REQUIRED_API_RESOURCES
+                    value: {{ join " " .required | quote }}
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 65532
+                  runAsGroup: 65532
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                      - ALL
+                  seccompProfile:
+                    type: RuntimeDefault
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+                  limits:
+                    memory: 128Mi
+                volumeMounts:
+                  - name: wait-for-api-resources
+                    mountPath: /var/run/secrets/wait-for-api-resources
+                    readOnly: true
+            # Kubernetes does not add its token volume to a container that a
+            # webhook adds.
+            volumes:
+              - name: wait-for-api-resources
+                projected:
+                  sources:
+                    - serviceAccountToken:
+                        path: token
+                        expirationSeconds: 3600
+                    - configMap:
+                        name: kube-root-ca.crt
+                        items:
+                          - key: ca.crt
+                            path: ca.crt
+{{- end }}
+{{- end }}

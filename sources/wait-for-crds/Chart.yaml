@@ -1,8 +1,0 @@
-# Copyright © Advanced Micro Devices, Inc., or its affiliates.
-#
-# SPDX-License-Identifier: MIT
-
-apiVersion: v2
-name: wait-for-crds
-version: 0.1.0
-description: PreSync hook that holds a sync until the CRDs of another Argo CD Application are served

@@ -1,0 +1,25 @@
+# Copyright © Advanced Micro Devices, Inc., or its affiliates.
+#
+# SPDX-License-Identifier: MIT
+
+aimEngine:
+  waitForApiResources:
+    # Image that has bash, curl and jq.
+    image: ghcr.io/silogen/cluster-tool:latest
+    # The aim-engine operator pod starts when API discovery lists each entry,
+    # <group>/<version>/<resource>. Keep the list the same as the resources that
+    # the aim-engine chart version in root/values.yaml uses. An empty list
+    # removes the policy.
+    required:
+      - aim.eai.amd.com/v1alpha2/aimartifacts
+      - aim.eai.amd.com/v1alpha2/aimclustermodels
+      - aim.eai.amd.com/v1alpha2/aimclustermodelsources
+      - aim.eai.amd.com/v1alpha2/aimclusterprofiles
+      - aim.eai.amd.com/v1alpha2/aimclusterprofilesets
+      - aim.eai.amd.com/v1alpha2/aimclusterruntimeconfigs
+      - aim.eai.amd.com/v1alpha2/aimmodels
+      - aim.eai.amd.com/v1alpha2/aimprofilecaches
+      - aim.eai.amd.com/v1alpha2/aimprofiles
+      - aim.eai.amd.com/v1alpha2/aimprofilesets
+      - aim.eai.amd.com/v1alpha2/aimruntimeconfigs
+      - aim.eai.amd.com/v1alpha2/aimservices
